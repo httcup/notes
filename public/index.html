@@ -4111,7 +4111,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '2.82', at: '2026-11-26 11:05' };
+window.IVY_BUILD = { id: '2.83', at: '2026-11-30 08:25' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches
@@ -5589,7 +5589,10 @@ function renderShelf(){
   const trash = S.notes.filter(n=>n.trashed);
   // 「全部笔记」这个标题也能点：只收笔记本这一块，标签和日程各占一行、不受影响
   const nClosed = !!S.notesClosed;
-  let html = `<button class="side-hd has-new${nClosed ? ' closed' : ''}${((S.scope||'all')==='all' && !trashView && (S.view||'notes')==='notes') ? ' on' : ''}" data-act="scope-all"
+  /* 左栏第一行固定是「日程待办」：每天都要点开的入口，比「全部笔记」更靠上；
+     「全部笔记」退到第二行，用 sep 和它隔开（笔记本树仍挂在「全部笔记」下面） */
+  let html = `<button class="side-hd${S.view==='calendar' ? ' on' : ''}" data-act="calendar"><span class="ico">${ic('calendar')}</span><span class="t">日程待办</span></button>`;
+  html += `<button class="side-hd sep has-new${nClosed ? ' closed' : ''}${((S.scope||'all')==='all' && !trashView && (S.view||'notes')==='notes') ? ' on' : ''}" data-act="scope-all"
       title="回到全部笔记">
       <span class="lb"><i class="caret" data-fold-notes aria-expanded="${nClosed ? 'false' : 'true'}"
         title="${nClosed ? '展开笔记本列表' : '收起笔记本列表'}">&#9654;</i><span class="t">全部笔记</span></span>
@@ -5684,7 +5687,6 @@ function renderShelf(){
 
   // 回收站：点开在中栏列出被删的笔记
   html += `<button class="side-hd sep${trashView ? ' on' : ''}" data-act="trash"><span class="ico">${ic('trash')}</span><span class="t">回收站</span><span class="n">${trash.length}</span></button>`;
-  html += `<button class="side-hd sep${S.view==='calendar' ? ' on' : ''}" data-act="calendar"><span class="ico">${ic('calendar')}</span><span class="t">日程待办</span></button>`;
   if(inlineMode === 'trash') html += inlineBody(trashListHtml());
   shelfBody.innerHTML = html;
   bindShelf();

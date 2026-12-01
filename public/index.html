@@ -4601,7 +4601,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '3.07', at: '2026-12-01 15:32' };
+window.IVY_BUILD = { id: '3.08', at: '2026-12-01 17:45' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches
@@ -17559,9 +17559,64 @@ async function exportLongImage(){
   }
 }
 
+/* ---- 导出 Markdown 的 front matter ----
+   标题、日期、分类（笔记本）、标签都写进开头那两行 --- 之间，
+   粘到 Hexo / VitePress / Obsidian 这类系统里不用再手填。
+   值里可能带冒号、方括号、逗号，按需加双引号，别把 YAML 弄坏。 */
+function mdYamlVal(v){
+  const t = String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+  if(!t) return '""';
+  // 干净的就原样写，含特殊字符的才加引号
+  if(/^[A-Za-z0-9\u4e00-\u9fa5][^:#\[\]\{\}&*!|>'"%@`,]*$/.test(t)) return t;
+  return '"' + t.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+}
+function mdDateStamp(ts){
+  const d = new Date(Number(ts) || Date.now());
+  const p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+/* 分类就是这篇所在的笔记本；没归到笔记本里就是「未分类」 */
+function noteCategoryName(n){
+  const nb = (S.notebooks || []).find(x => x && x.id === n.notebookId && !x.deleted);
+  return (nb && nb.name) || '未分类';
+}
+/* 摘要：从正文里挤出一句干净的话，给列表用 */
+function mdSummaryOf(body, max){
+  const limit = max || 60;
+  const raw = String(body || '');
+  // 先挑出「第一个像正文的段落」：跳过开头的标题、代码块、纯图片
+  const blocks = raw.split(/\n{2,}/).map(b => b.trim()).filter(Boolean);
+  const pick = blocks.find(b => !/^#{1,6}\s/.test(b) && !/^```/.test(b) && !/^!\[/.test(b)) || raw;
+  const t = pick
+    .replace(/```[\s\S]*?```/g, ' ')           // 代码块
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')    // 图片
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')  // 链接留文字
+    .replace(/^\s{0,3}#{1,6}\s+/gm, '')        // 标题井号
+    .replace(/^\s{0,3}(?:[-*+]|\d+[.)])\s+/gm, '') // 列表符号
+    .replace(/[*_`>~]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return t.length > limit ? t.slice(0, limit) + '…' : t;
+}
+function noteFrontMatter(n){
+  const tags = (Array.isArray(n.tags) ? n.tags : []).filter(Boolean);
+  const lines = ['---'];
+  lines.push('title: ' + mdYamlVal(n.title || '无标题'));
+  lines.push('date: ' + mdDateStamp(n.createdAt || n.updatedAt));
+  lines.push('category: ' + mdYamlVal(noteCategoryName(n)));
+  lines.push('tags: [' + tags.map(mdYamlVal).join(', ') + ']');
+  const sum = mdSummaryOf(n.body, 60);
+  if(sum) lines.push('summary: ' + mdYamlVal(sum));
+  lines.push('---', '');
+  return lines.join('\n');
+}
+
 function exportMd(){
   const n = noteById(S.active); if(!n) return;
-  const blob = new Blob([`# ${n.title||'无标题'}\n\n${n.body}`], {type:'text/markdown;charset=utf-8'});
+  // 标题已经在 front matter 里了，正文不再补一个 # 标题（免得博客里出现两遍）
+  const body = String(n.body || '').replace(/^\s+/, '');
+  const txt = noteFrontMatter(n) + '\n' + body + (body.endsWith('\n') ? '' : '\n');
+  const blob = new Blob([txt], {type:'text/markdown;charset=utf-8'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   const base = (n.title||'无标题').replace(/[\\/:*?"<>|]/g,' ').trim() || '无标题';
@@ -17958,7 +18013,11 @@ function exportBackup(){
 }
 function exportAllMd(){
   const live = S.notes.filter(n=>!n.trashed && !n.deleted && !noteLocked(n));
-  const all = live.map(n=>`# ${n.title||'无标题'}\n\n${n.body}`).join('\n\n---\n\n');
+  // 每篇都带自己的 front matter，中间用 HTML 注释分隔（不能再用 ---，会和 front matter 打架）
+  const all = live.map(n=>{
+    const body = String(n.body || '').replace(/^\s+/, '');
+    return noteFrontMatter(n) + '\n' + body;
+  }).join('\n\n<!-- ===== 下一篇 ===== -->\n\n');
   const blob = new Blob([all],{type:'text/markdown;charset=utf-8'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
   a.download = '全部笔记-' + dateStamp() + '.md'; a.click();

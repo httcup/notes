@@ -4601,7 +4601,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '3.06', at: '2026-12-01 15:29' };
+window.IVY_BUILD = { id: '3.07', at: '2026-12-01 15:32' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches
@@ -14927,7 +14927,8 @@ function calTodoEvRow(ev){
   const md = same ? '今天' : ((d.getMonth() + 1) + '/' + d.getDate());
   const hm = ev.allDay ? '' : ' ' + calHm(ev.start);
   const done = calIsDone(ev.uid);
-  return `<div class="tsi evrow${done ? ' done' : ''}" data-calevrow="${esc(ev.uid)}" title="${esc(calEvTitle(ev))}">
+  /* 完成状态只体现在标题前面的 [已完成]，不加删除线、不变灰 */
+  return `<div class="tsi evrow" data-calevrow="${esc(ev.uid)}" title="${esc(calEvTitle(ev))}">
     <input type="checkbox" class="cal-cb" data-calevdone="${esc(ev.uid)}"${done ? ' checked' : ''} title="${done ? '取消完成' : '标记完成'}" aria-label="${done ? '取消完成' : '标记完成'}">
     <i class="evd" style="background:${col}"></i>
     <div class="m"><span class="t">${esc(calEvTitle(ev))}</span><span class="src">${esc(ev.cal || '日历')}</span></div>
@@ -15873,7 +15874,7 @@ function paintCalendar(){
         const evHtml = shown.map(ev=>{
           const col = calColor(ev.cal, ev.color);
           const label = (ev.allDay || narrow ? '' : calHm(ev.start) + ' ') + calEvTitle(ev);
-          const cls = 'cal-ev' + (ev.todo ? ' todo' : '') + ((ev.todo && ev.todo.done) || calIsDone(ev.uid) ? ' done' : '');
+          const cls = 'cal-ev' + (ev.todo ? ' todo' : '') + (ev.todo && ev.todo.done ? ' done' : '');
           return `<button class="${cls}" data-calev="${esc(ev.uid)}" style="--evc:${col};--evbg:${hexA(col,.13)}" title="${esc(label)}">
             <i class="dot"></i><b>${esc(label)}</b></button>`;
         }).join('');
@@ -15969,7 +15970,7 @@ function calShowEvent(uid, anchor){
   const isTodo = !!ev.todo;
   const pop = document.createElement('div');
   pop.className = 'cal-pop';
-  pop.innerHTML = `<div class="cal-pop-t${(isTodo && ev.todo.done) || calIsDone(ev.uid) ? ' done' : ''}">${esc(calEvTitle(ev))}</div>
+  pop.innerHTML = `<div class="cal-pop-t${isTodo && ev.todo.done ? ' done' : ''}">${esc(calEvTitle(ev))}</div>
     <div class="cal-pop-r"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 7.6V12l3 1.8"/></svg><span>${when}</span></div>
     ${ev.location?`<div class="cal-pop-r"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/></svg><span>${esc(ev.location)}</span></div>`:''}
     <div class="cal-pop-cal"><i style="background:${col}"></i>${esc(ev.cal || '日历')}${isTodo && ev.todo.done ? ' · 已完成' : ''}</div>

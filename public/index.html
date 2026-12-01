@@ -1177,6 +1177,156 @@ body.ol-touch .ol-item{padding-top:6px;padding-bottom:6px}
   .sp-dlg{padding:17px 16px 14px}
   .sp-list{max-height:34vh}
 }
+/* ---- 财务与资产 ---- */
+.fin-ov{
+  position:fixed;inset:0;z-index:155;display:none;flex-direction:column;
+  background:rgb(var(--canvas));overflow:hidden;
+}
+.fin-ov.open{display:flex;animation:nbFade .16s ease}
+.fin-wrap{flex:1;min-height:0;display:flex;flex-direction:column;max-width:1120px;width:100%;margin:0 auto;padding:0 22px}
+.fin-hd{display:flex;align-items:center;gap:14px;padding:18px 0 12px;flex:0 0 auto}
+.fin-hd-l{flex:1;min-width:0}
+.fin-hd-l h2{margin:0;font-size:19px;font-weight:600;letter-spacing:-.01em;color:rgb(var(--ink))}
+.fin-hd-l p{margin:3px 0 0;font-size:11.5px;color:rgb(var(--muted))}
+.fin-hd-r{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.fin-ghost{height:32px;padding:0 11px;border-radius:9px;font-size:12px;color:rgb(var(--ink-2));background:rgb(var(--sunken));white-space:nowrap}
+.fin-ghost:hover{background:rgb(var(--hover))}
+.fin-primary{height:32px;padding:0 13px;border-radius:9px;font-size:12.5px;font-weight:500;color:#fff;background:rgb(var(--ivy));white-space:nowrap}
+.fin-primary:hover{filter:brightness(1.05)}
+.fin-x{width:30px;height:30px;border-radius:8px;font-size:19px;line-height:1;color:rgb(var(--faint))}
+.fin-x:hover{background:rgb(var(--hover));color:rgb(var(--ink))}
+.fin-tabs{display:flex;gap:2px;flex:0 0 auto;border-bottom:1px solid rgb(var(--line));margin-bottom:14px;overflow-x:auto;scrollbar-width:none}
+.fin-tabs::-webkit-scrollbar{display:none}
+.fin-tabs button{
+  flex:0 0 auto;padding:8px 13px;font-size:13px;color:rgb(var(--muted));
+  border-bottom:2px solid transparent;margin-bottom:-1px;border-radius:6px 6px 0 0;
+}
+.fin-tabs button:hover{color:rgb(var(--ink))}
+.fin-tabs button.on{color:rgb(var(--ivy-ink));border-bottom-color:rgb(var(--ivy));font-weight:600}
+.fin-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:40px}
+.fin-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:14px}
+.fin-kpi{padding:13px 14px;border-radius:12px;background:rgb(var(--surface));border:.5px solid rgb(var(--line))}
+.kp-l{font-size:11.5px;color:rgb(var(--muted))}
+.kp-v{margin-top:5px;font-size:20px;font-weight:600;color:rgb(var(--ink));font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.kp-h{margin-top:4px;font-size:10.5px;color:rgb(var(--faint));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fin-monthbar{display:flex;align-items:center;gap:10px;padding:9px 12px;margin-bottom:12px;
+  border-radius:11px;background:rgb(var(--surface));border:.5px solid rgb(var(--line));flex-wrap:wrap}
+.fin-monthbar b{font-size:13px;font-weight:600;color:rgb(var(--ink))}
+.fin-nav{width:24px;height:24px;border-radius:6px;font-size:15px;line-height:1;color:rgb(var(--muted));background:rgb(var(--sunken))}
+.fin-nav:hover{background:rgb(var(--hover));color:rgb(var(--ink))}
+.fin-sum{font-size:11.5px;color:rgb(var(--muted))}
+.fin-sum i{font-style:normal;font-variant-numeric:tabular-nums;color:rgb(var(--ink-2))}
+.fin-sum i.in{color:#2f7d54}
+.fin-sum i.out{color:#b4544a}
+.fin-budget{margin-left:auto;height:28px;font-size:11.5px}
+.fin-budgetbar{position:relative;height:8px;border-radius:5px;background:rgb(var(--sunken));overflow:hidden;margin:-6px 0 14px}
+.fin-budgetbar>i{display:block;height:100%;background:rgb(var(--ivy));border-radius:5px;transition:width .2s}
+.fin-budgetbar>span{position:absolute;right:8px;top:-16px;font-size:10.5px;color:rgb(var(--faint))}
+.fin-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;align-items:start}
+.fin-card{padding:14px;border-radius:12px;background:rgb(var(--surface));border:.5px solid rgb(var(--line));margin-bottom:14px}
+.fin-card h3{margin:0 0 10px;font-size:12.5px;font-weight:600;color:rgb(var(--ink-2));display:flex;align-items:center;gap:8px}
+.fin-cols .fin-card{margin-bottom:0}
+.fin-empty{margin:6px 0;font-size:12px;line-height:1.7;color:rgb(var(--muted))}
+.fin-empty a,.fin-link{color:rgb(var(--ivy));font-size:12px}
+.fin-link{margin-left:auto;font-weight:500}
+.fin-link:hover{text-decoration:underline;text-underline-offset:2px}
+.fin-catrow{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:12px}
+.cr-ic{width:20px;flex:0 0 auto;text-align:center}
+.cr-n{flex:0 0 auto;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:rgb(var(--ink-2))}
+.cr-bar{flex:1;height:6px;border-radius:4px;background:rgb(var(--sunken));overflow:hidden;min-width:20px}
+.cr-bar>i{display:block;height:100%;border-radius:4px;background:rgb(var(--ivy)/.55)}
+.cr-v{flex:0 0 auto;font-size:11.5px;font-variant-numeric:tabular-nums;color:rgb(var(--ink))}
+.cr-h{flex:0 0 auto;font-size:10.5px;color:rgb(var(--faint));margin-left:auto}
+.fin-trend{display:flex;align-items:flex-end;gap:10px;height:120px;padding-top:6px}
+.tr-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%}
+.tr-bars{flex:1;display:flex;align-items:flex-end;gap:3px;width:100%;justify-content:center}
+.tr-bars i{width:9px;border-radius:3px 3px 0 0;min-height:2px}
+.tr-bars i.in{background:rgb(var(--ivy)/.75)}
+.tr-bars i.out{background:#b4544a99}
+.tr-col span{font-size:10px;color:rgb(var(--faint))}
+.fin-legend{display:flex;align-items:center;gap:5px;margin-top:8px;font-size:10.5px;color:rgb(var(--faint))}
+.fin-legend i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.fin-legend i.in{background:rgb(var(--ivy)/.75)}
+.fin-legend i.out{background:#b4544a99}
+.fin-toprow{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:12px;border-top:.5px dashed rgb(var(--line))}
+.fin-toprow:first-of-type{border-top:0}
+.fin-toprow .cr-v em{font-style:normal;font-size:10px;color:rgb(var(--faint))}
+.fin-day{margin-bottom:12px}
+.fd-hd{display:flex;align-items:center;gap:8px;padding:2px 4px 6px;font-size:11.5px;color:rgb(var(--muted))}
+.fd-hd em{font-style:normal;font-size:10.5px;color:rgb(var(--faint));margin-left:auto}
+.fin-txrow{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:10px;text-align:left}
+.fin-txrow:hover{background:rgb(var(--hover))}
+.fin-day .fin-txrow + .fin-txrow{box-shadow:inset 0 .5px 0 rgb(var(--line))}
+.ft-ic{width:26px;height:26px;border-radius:8px;flex:0 0 auto;display:grid;place-items:center;font-size:14px;background:rgb(var(--sunken))}
+.ft-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ft-main b{font-size:12.5px;font-weight:500;color:rgb(var(--ink));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ft-main em{font-style:normal;font-size:10.5px;color:rgb(var(--faint));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ft-amt{flex:0 0 auto;font-size:13px;font-variant-numeric:tabular-nums;color:rgb(var(--ink))}
+.ft-amt.in{color:#2f7d54}
+.ft-amt.out{color:rgb(var(--ink))}
+.fin-accrow{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border-radius:10px;text-align:left}
+.fin-accrow:hover{background:rgb(var(--hover))}
+.fin-accrow.off{opacity:.55}
+.fa-ic{width:32px;height:32px;border-radius:9px;flex:0 0 auto;display:grid;place-items:center;font-size:15px}
+.fa-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.fa-main b{font-size:12.5px;font-weight:600;color:rgb(var(--ink))}
+.fa-main em{font-style:normal;font-size:10.5px;color:rgb(var(--faint))}
+.fa-bal{font-size:13.5px;font-variant-numeric:tabular-nums;color:rgb(var(--ink))}
+.fa-bal.neg{color:#b4544a}
+.fin-assetrow{display:flex;align-items:center;gap:12px;width:100%;padding:11px 10px;border-radius:10px;text-align:left}
+.fin-assetrow:hover{background:rgb(var(--hover))}
+.as-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.as-main b{font-size:12.8px;font-weight:600;color:rgb(var(--ink));display:flex;align-items:center;gap:6px}
+.as-tag{font-style:normal;font-size:9.5px;font-weight:500;padding:1px 5px;border-radius:4px;background:rgb(var(--ivy-soft));color:rgb(var(--ivy-ink))}
+.as-tag.idle{background:rgb(var(--sunken));color:rgb(var(--muted))}
+.as-tag.sold,.as-tag.retired{background:rgb(var(--sunken));color:rgb(var(--faint))}
+.as-main em{font-style:normal;font-size:10.5px;color:rgb(var(--faint))}
+.as-bar{display:flex;align-items:center;gap:6px;margin-top:3px}
+.as-bar>i{display:block;height:5px;border-radius:3px;background:rgb(var(--ivy)/.6);min-width:4px;max-width:160px}
+.as-bar>span{font-size:10px;color:rgb(var(--faint))}
+.as-nums{flex:0 0 auto;display:flex;gap:14px;text-align:right}
+.as-nums span{display:flex;flex-direction:column;gap:2px}
+.as-nums em{font-style:normal;font-size:10px;color:rgb(var(--faint))}
+.as-nums b{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;color:rgb(var(--ink))}
+/* 弹窗 */
+.fin-dlg-ov{z-index:162}
+.fin-dlg{width:min(480px,100%);max-height:88vh;display:flex;flex-direction:column}
+.fin-dlg-top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.fin-dlg-top h3{margin:0;flex:1;font-size:15.5px;font-weight:600;color:rgb(var(--ink))}
+#finDlgBody{overflow-y:auto;overscroll-behavior:contain;min-height:0}
+.fin-fld{margin-bottom:11px}
+.fin-fld label{display:block;font-size:11.5px;font-weight:600;color:rgb(var(--ink-2));margin-bottom:6px}
+.fin-fld input[type="text"],.fin-fld input[type="date"],.fin-fld select{
+  width:100%;height:38px;border-radius:10px;border:1px solid rgb(var(--line));background:rgb(var(--surface));
+  padding:0 11px;font:inherit;font-size:13px;color:rgb(var(--ink));outline:none;
+  transition:border-color .15s,box-shadow .15s;
+}
+.fin-fld input:focus,.fin-fld select:focus{border-color:rgb(var(--ivy)/.6);box-shadow:0 0 0 3px rgb(var(--ivy)/.1)}
+.fin-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fin-seg{display:flex;gap:4px;padding:3px;border-radius:10px;background:rgb(var(--sunken));margin-bottom:14px}
+.fin-seg button{flex:1;height:32px;border-radius:8px;font-size:12.5px;color:rgb(var(--muted))}
+.fin-seg button.on{background:rgb(var(--surface));color:rgb(var(--ivy-ink));font-weight:600;box-shadow:0 1px 3px rgb(16 24 32/.1)}
+.fin-danger{width:100%;height:34px;border-radius:9px;font-size:12px;color:rgb(var(--danger));background:rgb(var(--danger)/.08);margin-top:4px}
+.fin-danger:hover{background:rgb(var(--danger)/.14)}
+.fin-check{display:flex;align-items:center;gap:7px;font-size:12px;color:rgb(var(--ink-2));margin:2px 0 10px}
+.fin-check input{accent-color:rgb(var(--ivy))}
+@media (max-width:860px){
+  .fin-cols{grid-template-columns:1fr}
+  .fin-wrap{padding:0 12px}
+  .fin-hd{padding:12px 0 10px}
+  .fin-hd-l h2{font-size:17px}
+  .fin-kpis{grid-template-columns:repeat(2,1fr)}
+  .kp-v{font-size:17px}
+}
+@media (max-width:560px){
+  /* 手机上那两颗按钮收成图标，文字藏起来，避免和标题挤 */
+  .fin-hd-r .fin-ghost{padding:0 9px}
+  .fin-hd-r .fin-ghost span{display:none}
+  .fin-row2{grid-template-columns:1fr}
+  .as-nums{gap:10px}
+  .fin-trend{height:96px}
+}
+
 /* ---- 扩展中心 ---- */
 .ext-hero{
   display:flex;align-items:center;gap:12px;padding:14px 15px;margin-bottom:16px;
@@ -4289,6 +4439,7 @@ const ICONS = {
   undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   split:'<circle cx="6" cy="6" r="2.4"/><circle cx="6" cy="18" r="2.4"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
   puzzle:'<path d="M10 4.4a2.1 2.1 0 0 1 4 0V6h2.6a1.6 1.6 0 0 1 1.6 1.6V10h1.2a2.1 2.1 0 1 1 0 4h-1.2v2.4a1.6 1.6 0 0 1-1.6 1.6H14v1.2a2.1 2.1 0 1 1-4 0V18H7.6A1.6 1.6 0 0 1 6 16.4V14H4.8a2.1 2.1 0 1 1 0-4H6V7.6A1.6 1.6 0 0 1 7.6 6H10z"/>',
+  wallet:'<rect x="3.4" y="6.2" width="17.2" height="12.6" rx="2.8"/><path d="M3.4 10.4h17.2"/><circle cx="16.6" cy="14.6" r="1.2"/>',
   redo:'<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
   pencil:'<path d="M4 20h4L20 8a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 6.5 17.5 9.5"/>',
   eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12"/><circle cx="12" cy="12" r="3"/>',
@@ -4356,7 +4507,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '2.94', at: '2026-12-01 11:35' };
+window.IVY_BUILD = { id: '2.95', at: '2026-12-01 11:42' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches
@@ -5941,6 +6092,10 @@ function renderShelf(){
   // 待办日程不再占一行导航：没写日期的待办挪到「日程待办」（日历）左栏，
   // 写了日期的直接落在日历格子里，底部 Dock 仍可进完整待办列表
 
+  // 财务与资产：排在「全部笔记」整块（含笔记本树）下面，和标签 / 回收站同一套一级样式
+  html += `<button class="side-hd sep fin-side" data-act="finance" title="财务与资产">
+      <span class="ico">${ic('wallet')}</span><span class="t">财务</span>
+    </button>`;
   // 标签：点开在中栏列出所有标签
   html += tagNavHtml(notes);
   if(inlineMode === 'tags') html += inlineBody(tagsListHtml());
@@ -6048,6 +6203,7 @@ function bindShelf(){
     if(a==='settings'){ openSettings(); }
     if(a==='trash'){ openTrashView(); }
     if(a==='calendar'){ switchView('calendar'); }
+    if(a==='finance'){ openFinance(); }
     if(a==='goto-tags'){ openTagList(); }
     if(a==='toggle-tag-sec'){ S.tagSectionClosed = !S.tagSectionClosed; renderShelf(); save(); }
     if(a==='goto-todo'){ openTodoList(); }
@@ -18010,6 +18166,684 @@ function openNoteInfo(){
     }
     setTimeout(() => { btn.innerHTML = ic('copy'); }, 1600);
   };
+}
+
+/* ==================== 财务与资产 ==================== */
+/* 记账 + 物品资产（日均成本 / 折旧 / 回本进度）。
+   数据全部存在 S.finance 里，跟着本地存储和云同步走，不依赖任何后端。 */
+const FIN_TABS = [['overview','概览'],['tx','流水'],['asset','物品'],['account','账户']];
+let FIN_TAB = 'overview';
+let FIN_MONTH = '';          // 'YYYY-MM'，流水 / 概览用
+let FIN_EDIT = null;         // 正在编辑的流水 / 账户 / 物品
+
+function finToday(){
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function finMonthOf(dateKey){ return String(dateKey || finToday()).slice(0,7); }
+function finShiftMonth(mk, off){
+  const y = +mk.slice(0,4), m = +mk.slice(5,7);
+  const t = y*12 + (m-1) + off;
+  return Math.floor(t/12) + '-' + String((t%12)+1).padStart(2,'0');
+}
+function finDays(a, b){
+  const p = k=>{ const y=+k.slice(0,4), m=+k.slice(5,7), d=+k.slice(8,10); return Math.floor(Date.UTC(y,m-1,d)/86400000); };
+  return p(b) - p(a);
+}
+function finFmt(cents){
+  if(FIN().privacy) return '¥ ••••';
+  const v = Number(cents) || 0;
+  const neg = v < 0, a = Math.abs(v);
+  const yuan = Math.floor(a/100).toLocaleString('zh-CN');
+  const fen = String(a%100).padStart(2,'0');
+  return (neg?'-¥':'¥') + yuan + '.' + fen;
+}
+function finFmtShort(cents){
+  if(FIN().privacy) return '••••';
+  const v = Math.abs(Number(cents)||0)/100;
+  const s = v >= 10000 ? (v/10000).toFixed(1).replace(/\.0$/,'') + '万' : v.toFixed(v >= 1000 ? 0 : 2);
+  return (Number(cents)<0?'-¥':'¥') + s;
+}
+function finParseYuan(str){
+  const s = String(str==null?'':str).replace(/[,，\s¥]/g,'').trim();
+  if(!s) return null;
+  if(!/^-?\d+(\.\d{0,2})?$/.test(s)) return null;
+  return Math.round(parseFloat(s) * 100);
+}
+function finYuanInput(cents){
+  const a = Math.abs(Number(cents)||0);
+  return (Math.floor(a/100) + '.' + String(a%100).padStart(2,'0'));
+}
+
+/* ---------- 数据 ---------- */
+const FIN_DEFAULT_CATS = [
+  ['expense','餐饮','🍜'],['expense','交通','🚇'],['expense','购物','🛍'],['expense','居住','🏠'],
+  ['expense','娱乐','🎬'],['expense','医疗','💊'],['expense','学习','📚'],['expense','其他','📦'],
+  ['income','工资','💰'],['income','奖金','🎁'],['income','理财','📈'],['income','其他','➕'],
+  ['asset','数码','💻'],['asset','家电','🔌'],['asset','家具','🛋'],['asset','其他','📦']
+];
+function FIN(){
+  if(!S.finance || typeof S.finance !== 'object'){
+    const now = Date.now();
+    S.finance = {
+      accounts: [
+        { id:'fa'+now.toString(36)+'1', name:'现金', type:'cash', initialCents:0, icon:'💵', color:'#287a52', sortOrder:0, archived:false },
+        { id:'fa'+now.toString(36)+'2', name:'银行卡', type:'bank', initialCents:0, icon:'💳', color:'#4f6a9a', sortOrder:1, archived:false }
+      ],
+      categories: FIN_DEFAULT_CATS.map((c,i)=>({ id:'fc'+i, kind:c[0], name:c[1], icon:c[2], color:'' })),
+      txs: [], assets: [],
+      privacy: false, budgetCents: 0
+    };
+  }
+  const f = S.finance;
+  if(!Array.isArray(f.accounts)) f.accounts = [];
+  if(!Array.isArray(f.categories) || !f.categories.length){
+    f.categories = FIN_DEFAULT_CATS.map((c,i)=>({ id:'fc'+i, kind:c[0], name:c[1], icon:c[2], color:'' }));
+  }
+  if(!Array.isArray(f.txs)) f.txs = [];
+  if(!Array.isArray(f.assets)) f.assets = [];
+  return f;
+}
+function finAcc(id){ return FIN().accounts.find(a=>a && a.id === id) || null; }
+function finCat(id){ return FIN().categories.find(c=>c && c.id === id) || null; }
+function finTx(id){ return FIN().txs.find(t=>t && t.id === id) || null; }
+function finAsset(id){ return FIN().assets.find(a=>a && a.id === id) || null; }
+
+function finAccBalance(id){
+  const acc = finAcc(id); if(!acc) return 0;
+  let bal = Number(acc.initialCents) || 0;
+  FIN().txs.forEach(t=>{
+    if(!t) return;
+    if(t.accountId === id){
+      if(t.type === 'income') bal += t.amountCents;
+      else if(t.type === 'expense' || t.type === 'transfer') bal -= t.amountCents;
+    }
+    if(t.type === 'transfer' && t.targetAccountId === id) bal += t.amountCents;
+  });
+  return bal;
+}
+function finFunds(){
+  let assets = 0, liabilities = 0;
+  FIN().accounts.filter(a=>!a.archived).forEach(a=>{
+    const b = finAccBalance(a.id);
+    if(b >= 0) assets += b; else liabilities += -b;
+  });
+  return { assets, liabilities, net: assets - liabilities };
+}
+/* 与 nowen 的 financeMath 一致：起点为启用日（缺省购入日），在役止于今天，售出/退役止于结束日，至少 1 天 */
+function finAssetMetrics(a){
+  if(!a) return { days:1, total:0, value:0, net:0, daily:0, progress:null };
+  const today = finToday();
+  const ended = (a.status === 'sold' || a.status === 'retired');
+  const start = a.startedOn || a.purchasedOn || today;
+  const end = (ended && a.endedOn) ? a.endedOn : today;
+  const days = Math.max(1, finDays(start, end) + 1);
+  const total = (Number(a.purchaseCents)||0) + (Number(a.extraCents)||0);
+  const net = total - (a.status === 'sold' ? (Number(a.soldCents)||0) : 0);
+  let value = 0;
+  if(!ended){
+    if(a.mode === 'manual') value = Number(a.manualCents) || 0;
+    else{
+      const rate = Number(a.annualBp) || 0;
+      const dep = Math.floor((Number(a.purchaseCents)||0) * rate * Math.max(0, finDays(start, today)) / (10000*365));
+      const floor = Math.max(0, Math.min(Number(a.salvageCents)||0, Number(a.purchaseCents)||0));
+      value = Math.max(floor, (Number(a.purchaseCents)||0) - dep);
+    }
+  }
+  return {
+    days, total, value, net,
+    daily: Math.round(net / days),
+    progress: a.targetDays ? Math.min(1, days / a.targetDays) : null
+  };
+}
+function finAssetStats(){
+  let value = 0, daily = 0, active = 0, idle = 0, cost = 0;
+  FIN().assets.forEach(a=>{
+    if(!a) return;
+    const m = finAssetMetrics(a);
+    if(a.status === 'active') active++;
+    if(a.status === 'idle') idle++;
+    if(a.status !== 'sold' && a.status !== 'retired'){ value += m.value; cost += m.total; daily += m.daily; }
+  });
+  return { value, daily, active, idle, cost };
+}
+function finMonthSummary(mk){
+  let income = 0, expense = 0;
+  FIN().txs.forEach(t=>{
+    if(!t || finMonthOf(t.date) !== mk) return;
+    if(t.type === 'income') income += t.amountCents;
+    else if(t.type === 'expense') expense += t.amountCents;
+  });
+  return { income, expense, balance: income - expense };
+}
+function finExpenseByCat(mk){
+  const map = {};
+  FIN().txs.forEach(t=>{
+    if(!t || t.type !== 'expense' || finMonthOf(t.date) !== mk) return;
+    const k = t.categoryId || '__none';
+    map[k] = (map[k] || 0) + t.amountCents;
+  });
+  return Object.keys(map).map(k=>{
+    const c = finCat(k);
+    return { name: c ? c.name : '未分类', icon: c ? c.icon : '📦', amount: map[k] };
+  }).sort((a,b)=>b.amount - a.amount);
+}
+function finTrend(months){
+  const out = [];
+  let mk = finMonthOf(finToday());
+  for(let i = months-1; i >= 0; i--){
+    const k = finShiftMonth(mk, -i);
+    const s = finMonthSummary(k);
+    out.push({ month:k, income:s.income, expense:s.expense });
+  }
+  return out;
+}
+
+/* ---------- 页面骨架 ---------- */
+function openFinance(tab){
+  let ov = document.getElementById('finOv');
+  if(!ov){
+    ov = document.createElement('div');
+    ov.className = 'fin-ov'; ov.id = 'finOv';
+    ov.innerHTML = `<div class="fin-wrap">
+      <header class="fin-hd">
+        <div class="fin-hd-l">
+          <h2>财务与资产</h2>
+          <p>记账、账户余额、物品的日均成本</p>
+        </div>
+        <div class="fin-hd-r">
+          <button type="button" class="fin-ghost" id="finPrivacy" title="隐藏所有金额">👁 隐私</button>
+          <button type="button" class="fin-primary" id="finAdd">+ 记一笔</button>
+          <button type="button" class="fin-x" id="finClose" aria-label="关闭">×</button>
+        </div>
+      </header>
+      <nav class="fin-tabs" id="finTabs"></nav>
+      <div class="fin-body" id="finBody"></div>
+    </div>`;
+    document.body.appendChild(ov);
+    ov.addEventListener('mousedown', e=>{ if(e.target === ov) closeFinance(); });
+    ov.querySelector('#finClose').onclick = closeFinance;
+    ov.querySelector('#finAdd').onclick = ()=>openFinTxDialog(null, FIN_TAB === 'asset' ? 'expense' : 'expense');
+    ov.querySelector('#finPrivacy').onclick = ()=>{
+      FIN().privacy = !FIN().privacy; save(); finPaint();
+    };
+  }
+  if(!FIN_MONTH) FIN_MONTH = finMonthOf(finToday());
+  if(tab) FIN_TAB = tab;
+  try{ if(window.innerWidth <= 900 && typeof shelfCloseIfDrawer === 'function') shelfCloseIfDrawer(); }catch(e){}
+  ov.classList.add('open');
+  document.body.classList.add('fin-open');
+  finPaint();
+}
+function closeFinance(){
+  const ov = document.getElementById('finOv');
+  if(ov) ov.classList.remove('open');
+  document.body.classList.remove('fin-open');
+}
+function finPaint(){
+  const tabs = document.getElementById('finTabs');
+  const body = document.getElementById('finBody');
+  if(!tabs || !body) return;
+  const pr = FIN().privacy;
+  const pb = document.getElementById('finPrivacy');
+  if(pb) pb.innerHTML = pr ? '🙈<span> 已隐藏</span>' : '👁<span> 隐私</span>';
+  tabs.innerHTML = FIN_TABS.map(([k,label])=>
+    `<button type="button" data-fintab="${k}" class="${k===FIN_TAB?'on':''}">${label}</button>`
+  ).join('');
+  tabs.querySelectorAll('[data-fintab]').forEach(b=>b.onclick = ()=>{ FIN_TAB = b.dataset.fintab; finPaint(); });
+  if(FIN_TAB === 'overview'){ body.innerHTML = finOverviewHtml(); finBindOverview(); }
+  else if(FIN_TAB === 'tx'){ body.innerHTML = finTxHtml(); finBindTx(); }
+  else if(FIN_TAB === 'asset'){ body.innerHTML = finAssetHtml(); finBindAsset(); }
+  else { body.innerHTML = finAccHtml(); finBindAcc(); }
+}
+
+/* ---------- 概览 ---------- */
+function finOverviewHtml(){
+  const f = FIN();
+  const funds = finFunds();
+  const st = finAssetStats();
+  const sum = finMonthSummary(FIN_MONTH);
+  const net = funds.net + st.value;
+  const budget = Number(f.budgetCents) || 0;
+  const used = budget > 0 ? Math.min(1, sum.expense / budget) : 0;
+  const cats = finExpenseByCat(FIN_MONTH);
+  const catTotal = cats.reduce((a,b)=>a+b.amount, 0) || 1;
+  const trend = finTrend(6);
+  const maxBar = Math.max(1, ...trend.map(t=>Math.max(t.income, t.expense)));
+  const topAssets = FIN().assets
+    .filter(a=>a && a.status !== 'sold' && a.status !== 'retired')
+    .map(a=>({ a, m:finAssetMetrics(a) }))
+    .sort((x,y)=>y.m.daily - x.m.daily).slice(0, 5);
+
+  return `<div class="fin-kpis">
+    <div class="fin-kpi">
+      <div class="kp-l">净资产</div>
+      <div class="kp-v">${finFmt(net)}</div>
+      <div class="kp-h">资金 ${finFmtShort(funds.net)} + 物品 ${finFmtShort(st.value)}</div>
+    </div>
+    <div class="fin-kpi">
+      <div class="kp-l">资金</div>
+      <div class="kp-v">${finFmt(funds.net)}</div>
+      <div class="kp-h">资产 ${finFmtShort(funds.assets)} · 负债 ${finFmtShort(funds.liabilities)}</div>
+    </div>
+    <div class="fin-kpi">
+      <div class="kp-l">物品现值</div>
+      <div class="kp-v">${finFmt(st.value)}</div>
+      <div class="kp-h">在役 ${st.active} · 闲置 ${st.idle}</div>
+    </div>
+    <div class="fin-kpi">
+      <div class="kp-l">每天在用掉</div>
+      <div class="kp-v">${finFmt(st.daily)}</div>
+      <div class="kp-h">全部物品的日均成本之和</div>
+    </div>
+  </div>
+
+  <div class="fin-monthbar">
+    <button type="button" class="fin-nav" data-finmon="-1" title="上个月">‹</button>
+    <b>${FIN_MONTH.replace('-',' 年 ')} 月</b>
+    <button type="button" class="fin-nav" data-finmon="1" title="下个月">›</button>
+    <span class="fin-sum">收入 <i class="in">${finFmt(sum.income)}</i> · 支出 <i class="out">${finFmt(sum.expense)}</i> · 结余 <i>${finFmt(sum.balance)}</i></span>
+    <button type="button" class="fin-ghost fin-budget" id="finBudget">${budget > 0 ? '预算 ' + finFmtShort(budget) : '设置月预算'}</button>
+  </div>
+  ${budget > 0 ? `<div class="fin-budgetbar"><i style="width:${(used*100).toFixed(1)}%"></i>
+    <span>已用 ${(used*100).toFixed(0)}%${sum.expense > budget ? ' · 超支 ' + finFmt(sum.expense - budget) : ''}</span></div>` : ''}
+
+  <div class="fin-cols">
+    <section class="fin-card">
+      <h3>这个月的钱花在哪</h3>
+      ${cats.length ? cats.slice(0,8).map(c=>`
+        <div class="fin-catrow">
+          <span class="cr-ic">${c.icon || '📦'}</span>
+          <span class="cr-n">${esc(c.name)}</span>
+          <span class="cr-bar"><i style="width:${Math.max(3, c.amount/catTotal*100).toFixed(1)}%"></i></span>
+          <span class="cr-v">${finFmtShort(c.amount)}</span>
+        </div>`).join('') : `<p class="fin-empty">这个月还没有支出记录</p>`}
+    </section>
+    <section class="fin-card">
+      <h3>近半年收支</h3>
+      <div class="fin-trend">
+        ${trend.map(t=>`
+          <div class="tr-col" title="${t.month} 收 ${finFmt(t.income)} 支 ${finFmt(t.expense)}">
+            <div class="tr-bars">
+              <i class="in" style="height:${Math.max(2, t.income/maxBar*100).toFixed(1)}%"></i>
+              <i class="out" style="height:${Math.max(2, t.expense/maxBar*100).toFixed(1)}%"></i>
+            </div>
+            <span>${t.month.slice(5)}月</span>
+          </div>`).join('')}
+      </div>
+      <div class="fin-legend"><i class="in"></i>收入 <i class="out"></i>支出</div>
+    </section>
+  </div>
+
+  <section class="fin-card">
+    <h3>日均成本最高的物品</h3>
+    ${topAssets.length ? topAssets.map(({a,m})=>`
+      <div class="fin-toprow">
+        <span class="cr-n">${esc(a.name)}</span>
+        <span class="cr-v">${finFmt(m.daily)}<em>/天</em></span>
+        <span class="cr-h">已用 ${m.days} 天 · 现值 ${finFmt(m.value)}</span>
+      </div>`).join('') : `<p class="fin-empty">还没有物品记录。<a href="#" data-fingo="asset">去「物品」加一个</a></p>`}
+  </section>`;
+}
+function finBindOverview(){
+  const body = document.getElementById('finBody'); if(!body) return;
+  body.querySelectorAll('[data-finmon]').forEach(b=>b.onclick = ()=>{
+    FIN_MONTH = finShiftMonth(FIN_MONTH, +b.dataset.finmon); finPaint();
+  });
+  const bud = body.querySelector('#finBudget');
+  if(bud) bud.onclick = ()=>{
+    const cur = Number(FIN().budgetCents) || 0;
+    const v = prompt('每月预算（元，填 0 取消预算）', cur ? finYuanInput(cur) : '');
+    if(v === null) return;
+    const cents = v.trim() === '' ? 0 : finParseYuan(v);
+    if(cents === null){ toast('金额格式不对'); return; }
+    FIN().budgetCents = cents; save(); finPaint();
+  };
+  body.querySelectorAll('[data-fingo]').forEach(a=>a.onclick = e=>{
+    e.preventDefault(); FIN_TAB = a.dataset.fingo; finPaint();
+  });
+}
+
+/* ---------- 流水 ---------- */
+function finTxHtml(){
+  const list = FIN().txs
+    .filter(t=>t && finMonthOf(t.date) === FIN_MONTH)
+    .sort((a,b)=> (b.date || '').localeCompare(a.date || '') || (b.createdAt||0) - (a.createdAt||0));
+  const sum = finMonthSummary(FIN_MONTH);
+  const groups = {};
+  list.forEach(t=>{ (groups[t.date] = groups[t.date] || []).push(t); });
+  const days = Object.keys(groups).sort((a,b)=>b.localeCompare(a));
+  return `<div class="fin-monthbar">
+    <button type="button" class="fin-nav" data-finmon="-1">‹</button>
+    <b>${FIN_MONTH.replace('-',' 年 ')} 月</b>
+    <button type="button" class="fin-nav" data-finmon="1">›</button>
+    <span class="fin-sum">收入 <i class="in">${finFmt(sum.income)}</i> · 支出 <i class="out">${finFmt(sum.expense)}</i> · 结余 <i>${finFmt(sum.balance)}</i></span>
+    <span class="fin-sum">共 ${list.length} 笔</span>
+  </div>
+  ${days.length ? days.map(d=>{
+    const items = groups[d];
+    const dayOut = items.filter(t=>t.type==='expense').reduce((a,b)=>a+b.amountCents,0);
+    const dayIn = items.filter(t=>t.type==='income').reduce((a,b)=>a+b.amountCents,0);
+    return `<div class="fin-day">
+      <div class="fd-hd"><span>${d.slice(5).replace('-','/')}</span>
+        <em>${dayIn ? '收 ' + finFmtShort(dayIn) + ' ' : ''}${dayOut ? '支 ' + finFmtShort(dayOut) : ''}</em></div>
+      ${items.map(t=>{
+        const c = finCat(t.categoryId), acc = finAcc(t.accountId), tgt = finAcc(t.targetAccountId);
+        const sign = t.type === 'income' ? '+' : (t.type === 'transfer' ? '' : '-');
+        return `<button type="button" class="fin-txrow" data-fintx="${t.id}">
+          <span class="ft-ic">${t.type === 'transfer' ? '🔁' : (c ? c.icon : '📦')}</span>
+          <span class="ft-main"><b>${esc(t.note || (t.type === 'transfer' ? '转账' : (c ? c.name : '未分类')))}</b>
+            <em>${esc(c ? c.name : (t.type === 'transfer' ? '账户互转' : '未分类'))}${acc ? ' · ' + esc(acc.name) : ''}${t.type==='transfer' && tgt ? ' → ' + esc(tgt.name) : ''}</em></span>
+          <span class="ft-amt ${t.type === 'income' ? 'in' : (t.type === 'transfer' ? '' : 'out')}">${sign}${finFmt(t.amountCents)}</span>
+        </button>`;
+      }).join('')}
+    </div>`;
+  }).join('') : `<p class="fin-empty">这个月还没有记账。<button type="button" class="fin-link" data-finnew="1">记第一笔</button></p>`}`;
+}
+function finBindTx(){
+  const body = document.getElementById('finBody'); if(!body) return;
+  body.querySelectorAll('[data-finmon]').forEach(b=>b.onclick = ()=>{ FIN_MONTH = finShiftMonth(FIN_MONTH, +b.dataset.finmon); finPaint(); });
+  body.querySelectorAll('[data-fintx]').forEach(b=>b.onclick = ()=>openFinTxDialog(b.dataset.fintx));
+  body.querySelectorAll('[data-finnew]').forEach(b=>b.onclick = ()=>openFinTxDialog(null));
+}
+
+/* ---------- 账户 ---------- */
+function finAccHtml(){
+  const accs = FIN().accounts.slice().sort((a,b)=>(a.sortOrder||0)-(b.sortOrder||0));
+  const funds = finFunds();
+  return `<div class="fin-kpis">
+    <div class="fin-kpi"><div class="kp-l">资产</div><div class="kp-v">${finFmt(funds.assets)}</div><div class="kp-h">所有正余额之和</div></div>
+    <div class="fin-kpi"><div class="kp-l">负债</div><div class="kp-v">${finFmt(funds.liabilities)}</div><div class="kp-h">信用卡等负余额</div></div>
+    <div class="fin-kpi"><div class="kp-l">净资产</div><div class="kp-v">${finFmt(funds.net)}</div><div class="kp-h">资产 - 负债</div></div>
+    <div class="fin-kpi"><div class="kp-l">账户数</div><div class="kp-v">${accs.filter(a=>!a.archived).length}</div><div class="kp-h">在用的账户</div></div>
+  </div>
+  <section class="fin-card">
+    <h3>我的账户 <button type="button" class="fin-link" data-finaccnew="1">+ 新增账户</button></h3>
+    ${accs.length ? accs.map(a=>{
+      const bal = finAccBalance(a.id);
+      return `<button type="button" class="fin-accrow${a.archived?' off':''}" data-finacc="${a.id}">
+        <span class="fa-ic" style="background:${esc(a.color || '#287a52')}1f;color:${esc(a.color || '#287a52')}">${a.icon || '💳'}</span>
+        <span class="fa-main"><b>${esc(a.name)}</b><em>${({cash:'现金',bank:'银行卡',ewallet:'电子钱包',credit:'信用卡',invest:'投资',other:'其他'})[a.type] || '其他'}${a.archived ? ' · 已归档' : ''}</em></span>
+        <span class="fa-bal ${bal < 0 ? 'neg' : ''}">${finFmt(bal)}</span>
+      </button>`;
+    }).join('') : `<p class="fin-empty">还没有账户</p>`}
+  </section>`;
+}
+function finBindAcc(){
+  const body = document.getElementById('finBody'); if(!body) return;
+  body.querySelectorAll('[data-finacc]').forEach(b=>b.onclick = ()=>openFinAccDialog(b.dataset.finacc));
+  body.querySelectorAll('[data-finaccnew]').forEach(b=>b.onclick = ()=>openFinAccDialog(null));
+}
+
+/* ---------- 物品 ---------- */
+function finAssetHtml(){
+  const st = finAssetStats();
+  const list = FIN().assets.slice().sort((a,b)=>{
+    const ended = s => (s === 'sold' || s === 'retired') ? 1 : 0;
+    return ended(a.status) - ended(b.status) || (b.purchasedOn || '').localeCompare(a.purchasedOn || '');
+  });
+  return `<div class="fin-kpis">
+    <div class="fin-kpi"><div class="kp-l">物品现值</div><div class="kp-v">${finFmt(st.value)}</div><div class="kp-h">按折旧或手动估值</div></div>
+    <div class="fin-kpi"><div class="kp-l">累计投入</div><div class="kp-v">${finFmt(st.cost)}</div><div class="kp-h">购入价 + 额外费用</div></div>
+    <div class="fin-kpi"><div class="kp-l">日均成本</div><div class="kp-v">${finFmt(st.daily)}</div><div class="kp-h">在役 + 闲置之和</div></div>
+    <div class="fin-kpi"><div class="kp-l">在用 / 闲置</div><div class="kp-v">${st.active} / ${st.idle}</div><div class="kp-h">共 ${FIN().assets.length} 件</div></div>
+  </div>
+  <section class="fin-card">
+    <h3>我的物品 <button type="button" class="fin-link" data-finassetnew="1">+ 新增物品</button></h3>
+    ${list.length ? list.map(a=>{
+      const m = finAssetMetrics(a);
+      const stName = ({active:'在用', idle:'闲置', sold:'已售出', retired:'已退役'})[a.status] || a.status;
+      return `<button type="button" class="fin-assetrow" data-finasset="${a.id}">
+        <span class="as-main">
+          <b>${esc(a.name)} <i class="as-tag ${a.status}">${stName}</i></b>
+          <em>${esc((a.purchasedOn || '').slice(0,10))} 购入 · 已用 ${m.days} 天${a.status === 'sold' && a.soldCents ? ' · 卖 ' + finFmtShort(a.soldCents) : ''}</em>
+          ${m.progress !== null ? `<span class="as-bar"><i style="width:${(m.progress*100).toFixed(0)}%"></i><span>${(m.progress*100).toFixed(0)}% 回本</span></span>` : ''}
+        </span>
+        <span class="as-nums">
+          <span><em>日均</em><b>${finFmt(m.daily)}</b></span>
+          <span><em>现值</em><b>${finFmt(m.value)}</b></span>
+        </span>
+      </button>`;
+    }).join('') : `<p class="fin-empty">还没有物品。加一件试试：它会算出每天用掉多少钱。</p>`}
+  </section>`;
+}
+function finBindAsset(){
+  const body = document.getElementById('finBody'); if(!body) return;
+  body.querySelectorAll('[data-finasset]').forEach(b=>b.onclick = ()=>openFinAssetDialog(b.dataset.finasset));
+  body.querySelectorAll('[data-finassetnew]').forEach(b=>b.onclick = ()=>openFinAssetDialog(null));
+}
+
+/* ---------- 弹窗：记一笔 ---------- */
+function finDialog(html, onMount){
+  let ov = document.getElementById('finDlgOv');
+  if(!ov){
+    ov = document.createElement('div');
+    ov.className = 'nb-ov fin-dlg-ov'; ov.id = 'finDlgOv';
+    ov.innerHTML = `<div class="nb-dlg fin-dlg" role="dialog" aria-modal="true">
+      <div class="fin-dlg-top"><h3 id="finDlgTitle">记一笔</h3>
+        <button type="button" class="nb-x" id="finDlgX" aria-label="关闭">×</button></div>
+      <div id="finDlgBody"></div>
+      <div class="nb-foot">
+        <span class="nb-tip"></span>
+        <button type="button" class="nb-btn ghost" id="finDlgCancel">取消</button>
+        <button type="button" class="nb-btn go" id="finDlgOk">保存</button>
+      </div>
+    </div>`;
+    document.body.appendChild(ov);
+    ov.addEventListener('mousedown', e=>{ if(e.target === ov) ov.classList.remove('open'); });
+    ov.querySelector('#finDlgX').onclick = ()=>ov.classList.remove('open');
+    ov.querySelector('#finDlgCancel').onclick = ()=>ov.classList.remove('open');
+    document.addEventListener('keydown', e=>{
+      if(!ov.classList.contains('open') || e.isComposing || e.keyCode === 229) return;
+      if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); ov.classList.remove('open'); }
+    }, true);
+  }
+  ov.querySelector('#finDlgBody').innerHTML = html;
+  ov.classList.add('open');
+  if(onMount) onMount(ov);
+  return ov;
+}
+function openFinTxDialog(id, presetType){
+  const t = id ? finTx(id) : null;
+  const f = FIN();
+  const type = (t && t.type) || presetType || 'expense';
+  const cats = f.categories.filter(c=> c.kind === (type === 'income' ? 'income' : 'expense'));
+  const accs = f.accounts.filter(a=>!a.archived);
+  const html = `
+    <div class="fin-seg" id="finTxType">
+      ${[['expense','支出'],['income','收入'],['transfer','转账']].map(([k,l])=>
+        `<button type="button" data-tt="${k}" class="${k===type?'on':''}">${l}</button>`).join('')}
+    </div>
+    <div class="fin-fld"><label>金额（元）</label>
+      <input type="text" id="finAmt" inputmode="decimal" placeholder="0.00" value="${t ? finYuanInput(t.amountCents) : ''}"></div>
+    <div class="fin-fld" id="finCatWrap"><label>分类</label>
+      <select id="finCatSel">${cats.map(c=>`<option value="${c.id}"${t && t.categoryId===c.id?' selected':''}>${c.icon||'📦'} ${esc(c.name)}</option>`).join('')}</select></div>
+    <div class="fin-fld"><label>${type==='transfer'?'从账户':'账户'}</label>
+      <select id="finAccSel">${accs.map(a=>`<option value="${a.id}"${t && t.accountId===a.id?' selected':''}>${esc(a.name)}</option>`).join('')}</select></div>
+    <div class="fin-fld" id="finTargetWrap" style="${type==='transfer'?'':'display:none'}"><label>转到</label>
+      <select id="finTargetSel">${accs.map(a=>`<option value="${a.id}"${t && t.targetAccountId===a.id?' selected':''}>${esc(a.name)}</option>`).join('')}</select></div>
+    <div class="fin-fld"><label>日期</label>
+      <input type="date" id="finDate" value="${t ? t.date : finToday()}"></div>
+    <div class="fin-fld"><label>备注（可选）</label>
+      <input type="text" id="finNote" maxlength="60" placeholder="写点什么" value="${t ? esc(t.note || '') : ''}"></div>
+    ${id ? `<button type="button" class="fin-danger" id="finTxDel">删除这笔</button>` : ''}`;
+
+  finDialog(html, (ov)=>{
+    const typeBox = ov.querySelector('#finTxType');
+    typeBox.querySelectorAll('[data-tt]').forEach(b=>b.onclick = ()=>{
+      typeBox.querySelectorAll('[data-tt]').forEach(x=>x.classList.toggle('on', x === b));
+      const ty = b.dataset.tt;
+      ov.querySelector('#finTargetWrap').style.display = ty === 'transfer' ? '' : 'none';
+      ov.querySelector('#finCatWrap').style.display = ty === 'transfer' ? 'none' : '';
+      const sel = ov.querySelector('#finCatSel');
+      const want = ty === 'income' ? 'income' : 'expense';
+      const opts = FIN().categories.filter(c=>c.kind === want);
+      sel.innerHTML = opts.map(c=>`<option value="${c.id}">${c.icon||'📦'} ${esc(c.name)}</option>`).join('');
+    });
+    ov.querySelector('#finDlgOk').onclick = ()=>{
+      const onBtn = typeBox.querySelector('.on');
+      const ty = onBtn ? onBtn.dataset.tt : 'expense';
+      const cents = finParseYuan(ov.querySelector('#finAmt').value);
+      if(!cents || cents <= 0){ toast('金额填一下'); return; }
+      const acc = ov.querySelector('#finAccSel').value;
+      const tgt = ov.querySelector('#finTargetSel').value;
+      if(ty === 'transfer' && acc === tgt){ toast('转出和转入不能是同一个账户'); return; }
+      const date = ov.querySelector('#finDate').value || finToday();
+      const note = ov.querySelector('#finNote').value.trim();
+      const catId = ty === 'transfer' ? null : ov.querySelector('#finCatSel').value;
+      const payload = { type:ty, amountCents:cents, accountId:acc, targetAccountId: ty === 'transfer' ? tgt : null,
+                        categoryId:catId, date, note };
+      if(t){
+        Object.assign(t, payload, { updatedAt: Date.now() });
+      }else{
+        FIN().txs.push(Object.assign({ id:'ft'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),
+                                       createdAt: Date.now() }, payload));
+      }
+      ov.classList.remove('open');
+      save(); finPaint(); toast(t ? '已更新' : '记好了');
+    };
+    const del = ov.querySelector('#finTxDel');
+    if(del) del.onclick = ()=>{
+      if(!confirm('删除这笔记录？')) return;
+      const i = FIN().txs.findIndex(x=>x && x.id === t.id);
+      if(i >= 0) FIN().txs.splice(i,1);
+      ov.classList.remove('open'); save(); finPaint(); toast('已删除');
+    };
+  });
+}
+
+/* ---------- 弹窗：账户 ---------- */
+function openFinAccDialog(id){
+  const a = id ? finAcc(id) : null;
+  const html = `
+    <div class="fin-fld"><label>名称</label>
+      <input type="text" id="finAccName" maxlength="16" placeholder="比如：招商银行" value="${a ? esc(a.name) : ''}"></div>
+    <div class="fin-fld"><label>类型</label>
+      <select id="finAccType">${[['cash','现金'],['bank','银行卡'],['ewallet','电子钱包'],['credit','信用卡'],['invest','投资'],['other','其他']]
+        .map(([k,l])=>`<option value="${k}"${a && a.type===k?' selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="fin-fld"><label>初始余额（元，可以是负数）</label>
+      <input type="text" id="finAccInit" inputmode="decimal" placeholder="0.00" value="${a ? finYuanInput(a.initialCents) : ''}"></div>
+    <div class="fin-fld"><label>图标（一个 emoji）</label>
+      <input type="text" id="finAccIcon" maxlength="4" placeholder="💳" value="${a ? esc(a.icon || '') : '💳'}"></div>
+    ${a ? `<label class="fin-check"><input type="checkbox" id="finAccArch"${a.archived?' checked':''}> 归档（不计入总资产）</label>
+           <button type="button" class="fin-danger" id="finAccDel">删除账户</button>` : ''}`;
+  finDialog(html, (ov)=>{
+    ov.querySelector('#finDlgOk').onclick = ()=>{
+      const name = ov.querySelector('#finAccName').value.trim();
+      if(!name){ toast('给账户起个名字'); return; }
+      const initRaw = ov.querySelector('#finAccInit').value.trim();
+      const init = initRaw === '' ? 0 : finParseYuan(initRaw);
+      if(init === null){ toast('初始余额格式不对'); return; }
+      const payload = { name, type: ov.querySelector('#finAccType').value, initialCents: init,
+                        icon: ov.querySelector('#finAccIcon').value.trim() || '💳' };
+      if(a) Object.assign(a, payload);
+      else FIN().accounts.push(Object.assign({ id:'fa'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),
+                                               color:'#287a52', sortOrder: FIN().accounts.length, archived:false }, payload));
+      ov.classList.remove('open'); save(); finPaint(); toast(a ? '已保存' : '账户加好了');
+    };
+    const arch = ov.querySelector('#finAccArch');
+    if(arch) arch.onchange = ()=>{ a.archived = arch.checked; save(); };
+    const del = ov.querySelector('#finAccDel');
+    if(del) del.onclick = ()=>{
+      if(FIN().txs.some(t=>t && (t.accountId === a.id || t.targetAccountId === a.id))){
+        toast('这个账户还有流水，先把它们改掉或删掉'); return;
+      }
+      if(!confirm('删除账户「' + a.name + '」？')) return;
+      const i = FIN().accounts.findIndex(x=>x && x.id === a.id);
+      if(i >= 0) FIN().accounts.splice(i,1);
+      ov.classList.remove('open'); save(); finPaint(); toast('已删除');
+    };
+  });
+}
+
+/* ---------- 弹窗：物品 ---------- */
+function openFinAssetDialog(id){
+  const a = id ? finAsset(id) : null;
+  const cats = FIN().categories.filter(c=>c.kind === 'asset');
+  const html = `
+    <div class="fin-fld"><label>物品名称</label>
+      <input type="text" id="finAsName" maxlength="24" placeholder="比如：MacBook Pro" value="${a ? esc(a.name) : ''}"></div>
+    <div class="fin-fld"><label>分类</label>
+      <select id="finAsCat">${cats.map(c=>`<option value="${c.id}"${a && a.categoryId===c.id?' selected':''}>${c.icon||'📦'} ${esc(c.name)}</option>`).join('')}</select></div>
+    <div class="fin-row2">
+      <div class="fin-fld"><label>购入价（元）</label>
+        <input type="text" id="finAsPrice" inputmode="decimal" placeholder="0.00" value="${a ? finYuanInput(a.purchaseCents) : ''}"></div>
+      <div class="fin-fld"><label>额外费用（元）</label>
+        <input type="text" id="finAsExtra" inputmode="decimal" placeholder="0.00" value="${a ? finYuanInput(a.extraCents) : ''}"></div>
+    </div>
+    <div class="fin-row2">
+      <div class="fin-fld"><label>购入日期</label>
+        <input type="date" id="finAsDate" value="${a ? a.purchasedOn : finToday()}"></div>
+      <div class="fin-fld"><label>状态</label>
+        <select id="finAsStatus">${[['active','在用'],['idle','闲置'],['sold','已售出'],['retired','已退役']]
+          .map(([k,l])=>`<option value="${k}"${a && a.status===k?' selected':''}>${l}</option>`).join('')}</select></div>
+    </div>
+    <div class="fin-row2">
+      <div class="fin-fld"><label>估值方式</label>
+        <select id="finAsMode">${[['depreciation','按年折旧'],['manual','手动填写']]
+          .map(([k,l])=>`<option value="${k}"${a && a.mode===k?' selected':''}>${l}</option>`).join('')}</select></div>
+      <div class="fin-fld" id="finAsRateWrap"><label>年折旧率（%）</label>
+        <input type="text" id="finAsRate" inputmode="decimal" placeholder="20" value="${a && a.annualBp != null ? (a.annualBp/100) : '20'}"></div>
+      <div class="fin-fld" id="finAsManualWrap" style="display:none"><label>当前估值（元）</label>
+        <input type="text" id="finAsManual" inputmode="decimal" placeholder="0.00" value="${a && a.manualCents != null ? finYuanInput(a.manualCents) : ''}"></div>
+    </div>
+    <div class="fin-row2">
+      <div class="fin-fld"><label>目标使用天数（可选）</label>
+        <input type="text" id="finAsTarget" inputmode="numeric" placeholder="比如 365" value="${a && a.targetDays ? a.targetDays : ''}"></div>
+      <div class="fin-fld"><label>残值（元，可选）</label>
+        <input type="text" id="finAsSalvage" inputmode="decimal" placeholder="0.00" value="${a ? finYuanInput(a.salvageCents) : ''}"></div>
+    </div>
+    <div class="fin-fld" id="finAsSoldWrap" style="display:none"><label>卖出价（元）</label>
+      <input type="text" id="finAsSold" inputmode="decimal" placeholder="0.00" value="${a && a.soldCents != null ? finYuanInput(a.soldCents) : ''}"></div>
+    <div class="fin-fld"><label>备注（可选）</label>
+      <input type="text" id="finAsNote" maxlength="60" value="${a ? esc(a.note || '') : ''}"></div>
+    ${a ? `<button type="button" class="fin-danger" id="finAsDel">删除物品</button>` : ''}`;
+
+  finDialog(html, (ov)=>{
+    const mode = ov.querySelector('#finAsMode');
+    const stat = ov.querySelector('#finAsStatus');
+    const sync = ()=>{
+      ov.querySelector('#finAsRateWrap').style.display = mode.value === 'depreciation' ? '' : 'none';
+      ov.querySelector('#finAsManualWrap').style.display = mode.value === 'manual' ? '' : 'none';
+      ov.querySelector('#finAsSoldWrap').style.display = stat.value === 'sold' ? '' : 'none';
+    };
+    mode.onchange = sync; stat.onchange = sync; sync();
+
+    ov.querySelector('#finDlgOk').onclick = ()=>{
+      const name = ov.querySelector('#finAsName').value.trim();
+      if(!name){ toast('给物品起个名字'); return; }
+      const price = finParseYuan(ov.querySelector('#finAsPrice').value);
+      if(price === null){ toast('购入价填一下'); return; }
+      const extra = finParseYuan(ov.querySelector('#finAsExtra').value) || 0;
+      const salvage = finParseYuan(ov.querySelector('#finAsSalvage').value) || 0;
+      const manual = mode.value === 'manual' ? (finParseYuan(ov.querySelector('#finAsManual').value) || 0) : null;
+      const rate = mode.value === 'depreciation' ? Math.round((parseFloat(ov.querySelector('#finAsRate').value) || 0) * 100) : null;
+      const target = parseInt(ov.querySelector('#finAsTarget').value, 10);
+      const sold = stat.value === 'sold' ? (finParseYuan(ov.querySelector('#finAsSold').value) || 0) : null;
+      const payload = {
+        name, categoryId: ov.querySelector('#finAsCat').value || null,
+        purchaseCents: price, extraCents: extra,
+        purchasedOn: ov.querySelector('#finAsDate').value || finToday(),
+        status: stat.value, mode: mode.value, manualCents: manual,
+        annualBp: rate, salvageCents: salvage,
+        targetDays: Number.isFinite(target) && target > 0 ? target : null,
+        note: ov.querySelector('#finAsNote').value.trim(),
+        soldCents: sold,
+        endedOn: (stat.value === 'sold' || stat.value === 'retired') ? (a && a.endedOn ? a.endedOn : finToday()) : null
+      };
+      if(a) Object.assign(a, payload);
+      else FIN().assets.push(Object.assign({ id:'fi'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),
+                                             startedOn:null, createdAt: Date.now() }, payload));
+      ov.classList.remove('open'); save(); finPaint(); toast(a ? '已保存' : '物品加好了');
+    };
+    const del = ov.querySelector('#finAsDel');
+    if(del) del.onclick = ()=>{
+      if(!confirm('删除物品「' + a.name + '」？')) return;
+      const i = FIN().assets.findIndex(x=>x && x.id === a.id);
+      if(i >= 0) FIN().assets.splice(i,1);
+      ov.classList.remove('open'); save(); finPaint(); toast('已删除');
+    };
+  });
 }
 
 /* ==================== 按标题拆分笔记 ==================== */

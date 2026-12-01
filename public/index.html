@@ -18,7 +18,7 @@
   --font-sans:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;
   --font-serif:"Iowan Old Style",Charter,"Source Serif 4","Songti SC","Noto Serif SC","Source Han Serif SC",STSong,Georgia,serif;
   --font-mono:"SF Mono","JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"PingFang SC",monospace;
-  --shelf-w:296px;
+  --shelf-w:272px;
   --shelf-w-drawer:min(72vw,280px);   /* 手机抽屉：别占满整屏，右边留一截正文能看见 */
   --spring:cubic-bezier(.22,1,.36,1);
   color-scheme:light;
@@ -4111,7 +4111,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '2.83', at: '2026-11-30 08:25' };
+window.IVY_BUILD = { id: '2.84', at: '2026-12-01 10:05' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches
@@ -17888,7 +17888,7 @@ function syncHomeFloat(){
     // 没有记录时（一打开就是收起状态）按侧栏宽度算：右侧四个 36 的图标贴着侧栏右边
     let p = HOME_FLOAT_POS;
     if(!p){
-      const sw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--shelf-w')) || 296;
+      const sw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--shelf-w')) || 272;
       p = { left: Math.max(8, Math.round(sw - 148)), top: 16 };
     }
     f.style.left = p.left + 'px';

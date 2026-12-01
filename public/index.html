@@ -1313,8 +1313,9 @@ body.ol-touch .ol-item{padding-top:6px;padding-bottom:6px}
 @media (max-width:640px){
   .selbar button{height:30px;min-width:30px;padding:0 9px;font-size:13px}
   .slash{width:min(258px,86vw)}
-  /* 格式工具条收进 + 之后，手机上必须保留右上角这个插入入口 */
-  .paper .tabbar{padding-right:84px}
+  /* 右上角现在是 番茄 / 分享 / 更多 三颗 34px 按钮（共 102px），标签栏要给足位置，
+     否则最右那颗「+ 新建标签页」会被番茄压住 */
+  .paper .tabbar{padding-right:108px}
   /* 兜底：若某次高度没量准，源码框自己也能滚，不至于把正文永远藏起来 */
   .source{overflow-y:auto}
 }
@@ -3571,7 +3572,7 @@ body.ol-flash .ol-mini{opacity:0;pointer-events:none}
   .paper-actions{top:8px;right:2px;gap:0}
   .pa-btn{width:34px;height:34px}
   /* 右上角只剩番茄钟与「⋯」两个图标（34px 各一枚），标签栏留出这段就够 */
-  .tabbar{padding-right:84px}
+  .tabbar{padding-right:108px}
   .outline-head{padding:2px 2px 6px}
   .ol-item{padding-top:6px;padding-bottom:6px}
 }
@@ -4191,7 +4192,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '2.90', at: '2026-12-01 10:35' };
+window.IVY_BUILD = { id: '2.91', at: '2026-12-01 10:40' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches
@@ -17812,8 +17813,19 @@ function openNoteMenu(anchor){
   const A = ()=>liveAnchor(anchor, 'paMore');
   let pend = 0;
   try{ pend = n ? collectTodos().filter(t=>t.noteId===n.id && !t.done).length : 0; }catch(e){}
+  /* 「实时预览 / Markdown / 双栏 / 大纲 / 思维导图」：工具条右端有一排图标，
+     这里也保留一份完整入口（带文字），电脑和手机都能从菜单里点 */
+  const viewItems = [
+    ['实时预览', curMode()==='live' ? '✓' : '', '', 'eye', ()=>setMode('live')],
+    ['Markdown', curMode()==='source' ? '✓' : '', '', 'code', ()=>setMode('source')],
+    ['双栏', curMode()==='split' ? '✓' : '', '', 'columns', ()=>setMode('split')],
+    '-',
+    ['大纲', document.body.classList.contains('ol-open') ? '✓' : '', '', 'outline', ()=>toggleOutlinePanel()],
+    ['思维导图', '', '', 'mind', ()=>openMindMap()],
+    '-'
+  ];
   popover(anchor, [
-    /* 预览 / Markdown / 双栏 / 大纲 / 思维导图 已经挪到正文工具条右端，这里不再重复 */
+    ...viewItems,
     [(n && n.pinned) ? '取消置顶' : '置顶', (n && n.pinned) ? '✓' : '', '', 'pin', ()=>togglePin(S.active)],
     ['移动到笔记本', nb ? nb.name : '未归类', '', 'book', ()=>openMoveMenu(A())],
     '-',

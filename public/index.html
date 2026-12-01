@@ -4601,7 +4601,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '3.03', at: '2026-12-01 15:19' };
+window.IVY_BUILD = { id: '3.04', at: '2026-12-01 15:22' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches
@@ -19308,6 +19308,9 @@ function openFinTxDialog(id, presetType){
   const type = (t && t.type) || presetType || 'expense';
   const cats = f.categories.filter(c=> c.kind === (type === 'income' ? 'income' : 'expense'));
   const accs = f.accounts.filter(a=>!a.archived);
+  /* 新建时默认选「信用卡」——日常消费基本都刷它；没有信用卡才退回第一个账户。
+     编辑已有记录时当然按记录里存的那个来。 */
+  const defAcc = t ? t.accountId : ((accs.find(a => a.type === 'credit') || accs[0] || {}).id || '');
   const html = `
     <div class="fin-seg" id="finTxType">
       ${[['expense','支出'],['income','收入'],['transfer','转账']].map(([k,l])=>
@@ -19318,7 +19321,7 @@ function openFinTxDialog(id, presetType){
     <div class="fin-fld" id="finCatWrap"><label>分类</label>
       <select id="finCatSel">${cats.map(c=>`<option value="${c.id}"${t && t.categoryId===c.id?' selected':''}>${c.icon||'📦'} ${esc(c.name)}</option>`).join('')}</select></div>
     <div class="fin-fld"><label>${type==='transfer'?'从账户':'账户'}</label>
-      <select id="finAccSel">${accs.map(a=>`<option value="${a.id}"${t && t.accountId===a.id?' selected':''}>${esc(a.name)}</option>`).join('')}</select></div>
+      <select id="finAccSel">${accs.map(a=>`<option value="${a.id}"${a.id===defAcc?' selected':''}>${esc(a.name)}</option>`).join('')}</select></div>
     <div class="fin-fld" id="finTargetWrap" style="${type==='transfer'?'':'display:none'}"><label>转到</label>
       <select id="finTargetSel">${accs.map(a=>`<option value="${a.id}"${t && t.targetAccountId===a.id?' selected':''}>${esc(a.name)}</option>`).join('')}</select></div>
     <div class="fin-fld"><label>日期</label>

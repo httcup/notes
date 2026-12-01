@@ -4601,7 +4601,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '3.02', at: '2026-12-01 15:09' };
+window.IVY_BUILD = { id: '3.03', at: '2026-12-01 15:19' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches
@@ -14851,26 +14851,73 @@ function calShelf(){
 /* 左栏三个标签：待办（未完成）/ 完成 / 归档。
    待办里没写日期的排在前面——它们不会出现在右边的格子，只能在这儿看到 */
 /* 日程一行（左栏「待办」里混排用）：点开和日历格子里点事件是同一个卡片 */
-/* 日程的「已完成」标记：只在本机 + 账号里记，不动 iCloud 上的原始事件 */
+/* 日程的「已完成」标记：本机 + 账号里记一份，连了 CalDAV 时再把标题写回苹果日历。
+   写回只换 ICS 里的 SUMMARY 一行（见 /api/caldav 的 retitle），重复规则等字段都不动。 */
+const CAL_DONE_PREFIX = '[已完成]';
 function calDoneMap(){
   if(!S.calDone || typeof S.calDone !== 'object') S.calDone = {};
   return S.calDone;
 }
 function calIsDone(uid){ return !!(uid && calDoneMap()[uid]); }
-/* 标题：完成之后在前面加 [已完成]（取消勾选就自动没了） */
+function calStripDone(t){
+  let s = String(t == null ? '' : t);
+  while(s.startsWith(CAL_DONE_PREFIX)) s = s.slice(CAL_DONE_PREFIX.length);
+  return s;
+}
+function calWithDone(t, on){
+  const base = calStripDone(t);
+  return on ? CAL_DONE_PREFIX + base : base;
+}
+/* 显示用：本身带前缀的（从苹果日历同步过来的）不再加一遍 */
 function calEvTitle(ev){
-  const t = (ev && ev.title) || '（无标题）';
-  return calIsDone(ev && ev.uid) ? '[已完成]' + t : t;
+  const raw = (ev && ev.title) || '（无标题）';
+  const base = calStripDone(raw) || '（无标题）';
+  if(calIsDone(ev && ev.uid)) return CAL_DONE_PREFIX + base;
+  return raw.startsWith(CAL_DONE_PREFIX) ? raw : base;
+}
+/* 这条日程能不能写回 iCloud：得连了 CalDAV，而且它有自己的 href（订阅源没有） */
+function calCanWriteEv(ev){
+  return !!(ev && ev.href && CAL.dav && CAL.dav.connected);
+}
+async function calPushDoneTitle(ev, on){
+  const res = await fetch('/api/caldav', {
+    method:'POST', headers: authHeaders(true), keepalive: true,
+    body: JSON.stringify({ action:'retitle', href: ev.href, etag: ev.etag || '', title: calWithDone(ev.title, on) })
+  });
+  const out = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(out.error || ('HTTP ' + res.status));
+  if(out.etag) ev.etag = out.etag;
+  if(out.title) ev.title = out.title;
+  return out;
 }
 function calSetDone(uid, on){
   if(!uid) return;
+  const ev = (CAL.events || []).find(x => x && x.uid === uid) || null;
   const m = calDoneMap();
+  const prev = m[uid] || 0;
   if(on) m[uid] = Date.now();
   else delete m[uid];
   S.calDoneAt = Date.now();
   try{ save(); }catch(e){}
   try{ if(typeof queueSync === 'function') queueSync(); }catch(e){}
   calRepaint();
+  // 订阅来的日历 / 没连 CalDAV：只在随手笔记里记一笔，不动别人的数据
+  if(!calCanWriteEv(ev)) return;
+  calWriteStart();
+  calPushDoneTitle(ev, on).then(()=>{
+    if(CAL.dav) CAL.dav.lastSync = Date.now();
+    toast(on ? '已标记完成，苹果日历也改好了' : '已取消完成，苹果日历也改回来了');
+  }).catch(e=>{
+    // 写不进去就回滚本地状态，免得两边对不上
+    if(on) delete m[uid]; else m[uid] = prev || Date.now();
+    S.calDoneAt = Date.now();
+    toast('没写进苹果日历：' + (e.message || '失败'));
+  }).finally(()=>{
+    calWriteEnd();
+    try{ save(); }catch(e){}
+    try{ if(typeof queueSync === 'function') queueSync(); }catch(e){}
+    calRepaint();
+  });
 }
 function calTodoEvRow(ev){
   const col = calColor(ev.cal, ev.color);
@@ -14880,7 +14927,7 @@ function calTodoEvRow(ev){
   const md = same ? '今天' : ((d.getMonth() + 1) + '/' + d.getDate());
   const hm = ev.allDay ? '' : ' ' + calHm(ev.start);
   const done = calIsDone(ev.uid);
-  return `<div class="tsi evrow${done ? ' done' : ''}" data-calevrow="${esc(ev.uid)}" title="${esc(ev.title || '')}">
+  return `<div class="tsi evrow${done ? ' done' : ''}" data-calevrow="${esc(ev.uid)}" title="${esc(calEvTitle(ev))}">
     <input type="checkbox" class="cal-cb" data-calevdone="${esc(ev.uid)}"${done ? ' checked' : ''} title="${done ? '取消完成' : '标记完成'}" aria-label="${done ? '取消完成' : '标记完成'}">
     <i class="evd" style="background:${col}"></i>
     <div class="m"><span class="t">${esc(calEvTitle(ev))}</span><span class="src">${esc(ev.cal || '日历')}</span></div>
@@ -15825,8 +15872,8 @@ function paintCalendar(){
         const more = evs.length - shown.length;
         const evHtml = shown.map(ev=>{
           const col = calColor(ev.cal, ev.color);
-          const label = (ev.allDay || narrow ? '' : calHm(ev.start) + ' ') + ev.title;
-          const cls = 'cal-ev' + (ev.todo ? ' todo' : '') + (ev.todo && ev.todo.done ? ' done' : '');
+          const label = (ev.allDay || narrow ? '' : calHm(ev.start) + ' ') + calEvTitle(ev);
+          const cls = 'cal-ev' + (ev.todo ? ' todo' : '') + ((ev.todo && ev.todo.done) || calIsDone(ev.uid) ? ' done' : '');
           return `<button class="${cls}" data-calev="${esc(ev.uid)}" style="--evc:${col};--evbg:${hexA(col,.13)}" title="${esc(label)}">
             <i class="dot"></i><b>${esc(label)}</b></button>`;
         }).join('');
@@ -15922,7 +15969,7 @@ function calShowEvent(uid, anchor){
   const isTodo = !!ev.todo;
   const pop = document.createElement('div');
   pop.className = 'cal-pop';
-  pop.innerHTML = `<div class="cal-pop-t${isTodo && ev.todo.done ? ' done' : ''}">${esc(ev.title)}</div>
+  pop.innerHTML = `<div class="cal-pop-t${(isTodo && ev.todo.done) || calIsDone(ev.uid) ? ' done' : ''}">${esc(calEvTitle(ev))}</div>
     <div class="cal-pop-r"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 7.6V12l3 1.8"/></svg><span>${when}</span></div>
     ${ev.location?`<div class="cal-pop-r"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/></svg><span>${esc(ev.location)}</span></div>`:''}
     <div class="cal-pop-cal"><i style="background:${col}"></i>${esc(ev.cal || '日历')}${isTodo && ev.todo.done ? ' · 已完成' : ''}</div>

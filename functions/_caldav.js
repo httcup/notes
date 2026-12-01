@@ -323,6 +323,44 @@ export function buildIcs(ev) {
   return lines.map(icsFold).join('\r\n') + '\r\n';
 }
 
+/* 只改标题：把 iCloud 上那条事件的原始 ICS 读下来，替换 SUMMARY 那一行再 PUT 回去。
+   这样 RRULE（每年重复）、提醒、参与者这些字段都原样保留 —— 不能像 buildIcs 那样重造，
+   否则「亮哥生日」这种每年重复的事件会被打平成单条。 */
+export async function getEventRaw(auth, href) {
+  const r = await dav(href, { method: 'GET', auth });
+  if (r.status === 401 || r.status === 403) return { error: 'auth' };
+  if (!r.ok) return { error: 'http' + r.status, detail: r.text.slice(0, 200) };
+  return { ics: r.text, etag: (r.headers.get('etag') || '').replace(/^W\//, '').replace(/"/g, '') };
+}
+
+export function retitleIcs(ics, title) {
+  const src = String(ics || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const lines = src.split('\n');
+  const nline = icsFold('SUMMARY:' + icsEsc(title));
+  const out = [];
+  let done = false;             // 是否插过新标题（没插过就说明没有 VEVENT，走兜底）
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (/^BEGIN:VEVENT\s*$/i.test(line)) {
+      out.push(line, nline);    // 每个 VEVENT 都给一份，多实例文件也不会缺标题
+      done = true;
+      continue;
+    }
+    if (/^SUMMARY[:;]/i.test(line)) {
+      // 原来的 SUMMARY（可能折成好几行）整段丢掉；续行以空格 / 制表符开头
+      let j = i + 1;
+      while (j < lines.length && /^[ \t]/.test(lines[j])) j++;
+      i = j - 1;
+      continue;
+    }
+    out.push(line);
+  }
+  // 兜底：连 BEGIN:VEVENT 都没找到（不该发生）也要把标题塞进去
+  if (!done) out.splice(Math.max(0, out.length - 1), 0, nline);
+  const text = out.filter((x, k) => !(k === out.length - 1 && x.trim() === '')).join('\r\n');
+  return text + '\r\n';
+}
+
 export async function putEvent(auth, href, ics, etag) {
   const extra = { 'content-type': 'text/calendar; charset=utf-8' };
   if (etag) extra['if-match'] = etag;

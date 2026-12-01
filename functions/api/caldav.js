@@ -7,6 +7,7 @@
 //   POST {action:'sync'}      拉取所选日历在时间窗内的事件，覆盖写入 calendar_events
 //   POST {action:'save'}      新建或修改一条事件，写回 iCloud
 //   POST {action:'remove'}    删除一条事件（{href, etag}）
+//   POST {action:'retitle'}   只改标题（勾选完成 → 加 [已完成] 前缀），保留 RRULE 等原字段
 //
 // 凭据：App 专用密码用「IVY_SECRET 派生出的 AES-GCM key」加密后才落库，永不回传前端。
 import { json, preflight, currentUser } from '../_lib.js';
@@ -389,6 +390,36 @@ export async function onRequest({ request, env }) {
               ev.allDay ? 1 : 0, ev.location || '', ev.notes || '', Date.now(), href, r.etag || '').run();
 
       return json({ ok: true, uid: key, href, etag: r.etag || '', created: isNew });
+    }
+
+    /* ---------------- 写回：只改标题 ----------------
+       「日程勾选完成」要把 [已完成] 写回苹果日历。这里不重建 ICS，
+       而是读原始文件、只换 SUMMARY 行，重复规则 / 提醒 / 参与者都不动。 */
+    if (action === 'retitle') {
+      const href = String(body.href || '');
+      const title = String(body.title || '').trim().slice(0, 300);
+      if (!href) return json({ error: '缺 href' }, 400);
+      // 只允许 iCloud 的日历主机：这个 href 会被原样 GET/PUT，不能让它打到别的地方去
+      if (!/^https:\/\/[a-z0-9.-]*caldav\.icloud\.com\//i.test(href)) return json({ error: 'href 不合法' }, 400);
+      if (!title) return json({ error: '标题不能为空' }, 400);
+
+      const raw = await DAV.getEventRaw(auth, href);
+      if (raw.error === 'auth') return json({ error: 'iCloud 登录失效，请重新连接', authBad: true }, 401);
+      if (raw.error) return json({ error: '读取 iCloud 事件失败：' + raw.error }, 502);
+
+      const ics = DAV.retitleIcs(raw.ics, title);
+      // 有 etag 就带 If-Match（防止覆盖别人刚改的版本）；实在拿不到就无条件覆盖，
+      // 不然 putEvent 会退化成 If-None-Match: *，对已存在的文件必然 412
+      const etag = String(body.etag || raw.etag || '');
+      const r = etag ? await DAV.putEvent(auth, href, ics, etag) : await DAV.putEventForce(auth, href, ics);
+      if (r.error === 'conflict') return json({ error: '这条事件刚被别的设备改过，刷新一下再试' }, 409);
+      if (r.error) return json({ error: '写回 iCloud 失败：' + r.error, detail: r.detail || '' }, 502);
+
+      await env.DB.prepare(
+        'UPDATE calendar_events SET title = ?3, etag = ?4, updated_at = ?5 WHERE user_id = ?1 AND href = ?2'
+      ).bind(uid, href, title, r.etag || '', Date.now()).run();
+
+      return json({ ok: true, title, etag: r.etag || '', href });
     }
 
     /* ---------------- 写回：删除 ---------------- */

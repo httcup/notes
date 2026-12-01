@@ -4166,7 +4166,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '2.85', at: '2026-12-01 10:20' };
+window.IVY_BUILD = { id: '2.86', at: '2026-12-01 10:25' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches
@@ -8188,7 +8188,9 @@ function renderEditor(){
         <path class="pi-leaf" d="M60 41Q73.6 31.8 98.6 35.6Q75.6 46.1 60 41Z"/>
       </svg>
     </button>
+    <button class="pa-btn" id="paShare" title="复制 / 分享 / 导出">${ic('share')}</button>
     <button class="pa-btn" id="paMore" title="更多">${ic('more')}</button>`;
+  $('#paShare').onclick=(e)=>openShareMenu(e.currentTarget);
   $('#paMore').onclick=(e)=>openNoteMenu(e.currentTarget);
 
   if(!n){

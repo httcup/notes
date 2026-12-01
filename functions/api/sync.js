@@ -28,8 +28,79 @@ function str(v, max) {
   return typeof v === 'string' ? v.slice(0, max) : '';
 }
 
-/* 账号级零散状态：现在只有「待办归档」列表。
-   archiveAt 是整块状态的版本号（毫秒），谁新用谁的，简单可靠 */
+function num(v, def = 0) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : def;
+}
+
+/* 财务账本：结构固定（账户 / 分类 / 流水 / 物品），字段逐个过一遍再存，
+   免得客户端塞进来脏数据或者奇怪的类型 */
+function safeFinance(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const arr = (v, max) => (Array.isArray(v) ? v.slice(0, max) : []);
+
+  const accounts = arr(raw.accounts, 100).map((a) => ({
+    id: str(a && a.id, 60),
+    name: str(a && a.name, 40),
+    type: str(a && a.type, 20),
+    initialCents: Math.round(num(a && a.initialCents)),
+    icon: str(a && a.icon, 8),
+    color: str(a && a.color, 16),
+    sortOrder: num(a && a.sortOrder),
+    archived: !!(a && a.archived)
+  })).filter((a) => a.id && a.name);
+
+  const categories = arr(raw.categories, 300).map((c) => ({
+    id: str(c && c.id, 60),
+    kind: str(c && c.kind, 12),
+    name: str(c && c.name, 40),
+    icon: str(c && c.icon, 8),
+    color: str(c && c.color, 16)
+  })).filter((c) => c.id && c.name);
+
+  const txs = arr(raw.txs, 20000).map((t) => ({
+    id: str(t && t.id, 60),
+    type: str(t && t.type, 12),
+    amountCents: Math.round(num(t && t.amountCents)),
+    accountId: t && t.accountId ? str(t.accountId, 60) : null,
+    targetAccountId: t && t.targetAccountId ? str(t.targetAccountId, 60) : null,
+    categoryId: t && t.categoryId ? str(t.categoryId, 60) : null,
+    date: str(t && t.date, 10),
+    note: str(t && t.note, 200),
+    createdAt: num(t && t.createdAt),
+    updatedAt: num(t && t.updatedAt)
+  })).filter((t) => t.id && t.date);
+
+  const assets = arr(raw.assets, 3000).map((a) => ({
+    id: str(a && a.id, 60),
+    name: str(a && a.name, 60),
+    categoryId: a && a.categoryId ? str(a.categoryId, 60) : null,
+    purchaseCents: Math.round(num(a && a.purchaseCents)),
+    extraCents: Math.round(num(a && a.extraCents)),
+    purchasedOn: str(a && a.purchasedOn, 10),
+    startedOn: a && a.startedOn ? str(a.startedOn, 10) : null,
+    endedOn: a && a.endedOn ? str(a.endedOn, 10) : null,
+    status: str(a && a.status, 12),
+    mode: str(a && a.mode, 12),
+    manualCents: a && a.manualCents != null ? Math.round(num(a.manualCents)) : null,
+    annualBp: Math.round(num(a && a.annualBp)),
+    salvageCents: Math.round(num(a && a.salvageCents)),
+    targetDays: a && a.targetDays != null ? Math.round(num(a.targetDays)) : null,
+    soldCents: a && a.soldCents != null ? Math.round(num(a.soldCents)) : null,
+    note: str(a && a.note, 200),
+    createdAt: num(a && a.createdAt)
+  })).filter((a) => a.id && a.name);
+
+  return {
+    accounts, categories, txs, assets,
+    privacy: !!raw.privacy,
+    budgetCents: Math.round(num(raw.budgetCents)),
+    updatedAt: num(raw.updatedAt)
+  };
+}
+
+/* 账号级零散状态：待办归档 + 财务账本。
+   两块各有自己的版本号（archiveAt / financeAt），合并时分开比，谁也不覆盖谁 */
 function safePrefs(row) {
   if (!row || !row.json) return null;
   let v;
@@ -46,7 +117,13 @@ function safePrefs(row) {
         at: Number(a && a.at) || 0
       })).filter((a) => a.k)
     : [];
-  return { todoArchived: list, archiveAt: Number(v.archiveAt) || Number(row.updated_at) || 0 };
+  const finance = safeFinance(v.finance);
+  return {
+    todoArchived: list,
+    archiveAt: Number(v.archiveAt) || 0,
+    finance,
+    financeAt: Number(v.financeAt) || (finance ? Number(finance.updatedAt) || 0 : 0)
+  };
 }
 
 async function readAll(env, uid) {
@@ -169,20 +246,35 @@ export async function onRequest({ request, env }) {
         );
       }
 
-      // 待办归档列表：整块按 archiveAt 后写覆盖（归档只在本机存过，换设备就空了）
-      const prefs = body.prefs;
-      const prefsAt = Math.max(0, Number(prefs && prefs.archiveAt) || 0);
-      if (prefs && typeof prefs === 'object' && prefsAt > 0) {
-        const clean = safePrefs({ json: JSON.stringify(prefs), updated_at: prefsAt });
-        if (clean && Array.isArray(clean.todoArchived)) {
+      /* 账号级整块状态（待办归档 / 财务账本）：两块各有版本号，
+         先读旧行按块合并再整行写回 —— 只改待办不会把财务冲掉，反过来也一样 */
+      const rawPrefs = (body.prefs && typeof body.prefs === 'object') ? body.prefs : null;
+      if (rawPrefs) {
+        const inPrefs = safePrefs({ json: JSON.stringify(rawPrefs), updated_at: 0 });
+        const prevRow = await env.DB.prepare('SELECT json, updated_at FROM user_prefs WHERE user_id = ?1').bind(uid).first();
+        const prev = safePrefs(prevRow) || { todoArchived: [], archiveAt: 0, finance: null, financeAt: 0 };
+
+        const inTodo = Number(inPrefs && inPrefs.archiveAt) || 0;
+        const inFin = Number(inPrefs && inPrefs.financeAt) || 0;
+        // 没带版本号（inX === 0）说明这台设备这一块是空的：别拿空去盖掉云端已有的
+        const useTodo = inTodo > 0 ? inTodo >= (prev.archiveAt || 0) : !prev.archiveAt;
+        const useFin = !!inPrefs && !!inPrefs.finance && inFin > 0 && inFin >= (prev.financeAt || 0);
+
+        const merged = {
+          todoArchived: useTodo ? (inPrefs.todoArchived || []) : prev.todoArchived,
+          archiveAt: Math.max(inTodo, prev.archiveAt || 0),
+          finance: useFin ? inPrefs.finance : prev.finance,
+          financeAt: Math.max(inFin, prev.financeAt || 0)
+        };
+        const at = Math.max(merged.archiveAt || 0, merged.financeAt || 0);
+        if (at > 0) {
           stmts.push(
             env.DB.prepare(
               `INSERT INTO user_prefs (user_id, json, updated_at) VALUES (?1, ?2, ?3)
                ON CONFLICT(user_id) DO UPDATE SET
                  json = excluded.json,
-                 updated_at = excluded.updated_at
-               WHERE excluded.updated_at > user_prefs.updated_at`
-            ).bind(uid, JSON.stringify(clean), prefsAt)
+                 updated_at = excluded.updated_at`
+            ).bind(uid, JSON.stringify(merged), at)
           );
         }
       }

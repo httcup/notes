@@ -1180,7 +1180,7 @@ body.ol-touch .ol-item{padding-top:6px;padding-bottom:6px}
 /* ---- 财务与资产 ---- */
 /* 财务是右栏里的「第三级页面」：直接铺在 #scroll 里，跟正文用同一套上下留白，不再是独立浮层 */
 .fin-page{
-  max-width:1120px;margin:0 auto;
+  max-width:1000px;margin:0 auto;
   padding:var(--doc-pad-t, 44px) clamp(16px, 2.4vw, 40px) 56px;
   animation:nbFade .16s ease;
 }
@@ -1220,6 +1220,36 @@ body.ol-touch .ol-item{padding-top:6px;padding-bottom:6px}
 .fin-sum i.in{color:#2f7d54}
 .fin-sum i.out{color:#b4544a}
 .fin-budget{margin-left:auto;height:28px;font-size:11.5px}
+/* 流水筛选条 */
+.fin-export{margin-left:auto;height:28px;font-size:11.5px}
+.fin-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 2px 12px}
+.fin-fsel{
+  height:32px;border-radius:9px;border:.5px solid rgb(var(--line));background:rgb(var(--surface));
+  padding:0 8px;font:inherit;font-size:12px;color:rgb(var(--ink-2));max-width:150px;min-width:96px;outline:none;
+}
+.fin-fq{
+  height:32px;flex:1 1 170px;min-width:130px;border-radius:9px;border:.5px solid rgb(var(--line));
+  background:rgb(var(--surface));padding:0 10px;font:inherit;font-size:12px;color:rgb(var(--ink));outline:none;
+}
+.fin-fq::-webkit-search-cancel-button{opacity:.45}
+.fin-fsel:focus,.fin-fq:focus{border-color:rgb(var(--ivy)/.55);box-shadow:0 0 0 3px rgb(var(--ivy)/.1)}
+.fin-fclear{height:32px;padding:0 11px;border-radius:9px;font-size:12px;color:rgb(var(--muted));background:rgb(var(--sunken))}
+.fin-fclear:hover{background:rgb(var(--hover));color:rgb(var(--ink))}
+.fin-noresult{padding:26px 12px;text-align:center;font-size:12px;line-height:1.8;color:rgb(var(--muted))}
+.fin-noresult .fin-link{margin-left:6px}
+/* 分类管理 */
+.fin-catseg{margin-bottom:12px;max-width:330px}
+.fin-chips{display:flex;flex-wrap:wrap;gap:8px}
+.fin-chip{
+  display:inline-flex;align-items:center;gap:5px;height:31px;padding:0 5px 0 9px;border-radius:8px;
+  background:rgb(var(--sunken));border:.5px solid rgb(var(--line));
+}
+.fin-chip i{font-style:normal;font-size:13px;line-height:1}
+.fin-chip b{font-size:12px;font-weight:500;color:rgb(var(--ink-2));max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fin-chip button{width:21px;height:21px;border-radius:5px;font-size:10px;color:rgb(var(--faint));display:grid;place-items:center;line-height:1}
+.fin-chip button:hover{background:rgb(var(--surface));color:rgb(var(--ink))}
+.fin-chip button.del:hover{color:rgb(var(--danger))}
+.fin-hint{margin:12px 0 0;font-size:11px;line-height:1.65;color:rgb(var(--muted))}
 .fin-budgetbar{position:relative;height:8px;border-radius:5px;background:rgb(var(--sunken));overflow:hidden;margin:-6px 0 14px}
 .fin-budgetbar>i{display:block;height:100%;background:rgb(var(--ivy));border-radius:5px;transition:width .2s}
 .fin-budgetbar>span{position:absolute;right:8px;top:-16px;font-size:10.5px;color:rgb(var(--faint))}
@@ -1319,7 +1349,16 @@ body.ol-touch .ol-item{padding-top:6px;padding-bottom:6px}
   .fin-kpis{grid-template-columns:repeat(2,1fr)}
   .kp-v{font-size:17px}
 }
+@media (max-width:640px){
+  /* 手机底部有那条悬浮 dock（Home / 设置 / 新建），留出高度别压住最后一排分类 */
+  .fin-page{padding-bottom:112px}
+}
 @media (max-width:560px){
+  /* 三个下拉并排一行（各占 1/3），搜索框单独一行撑满 */
+  .fin-filters{gap:6px}
+  .fin-fsel{flex:1 1 calc(33.33% - 6px);max-width:none;min-width:0;padding:0 4px;font-size:11.5px}
+  .fin-fq{flex:1 1 100%}
+  .fin-export{margin-left:0}
   /* 手机上那两颗按钮收成图标，文字藏起来，避免和标题挤 */
   .fin-hd-r .fin-ghost{padding:0 9px}
   .fin-hd-r .fin-ghost span{display:none}
@@ -4508,7 +4547,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '2.96', at: '2026-12-01 14:10' };
+window.IVY_BUILD = { id: '2.97', at: '2026-12-01 14:40' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches
@@ -5672,8 +5711,8 @@ function renderList(){
   host.classList.toggle('nl-tags', inTags);
   // 日历在桌面上也用中栏（我的日历 / 待办），只有窄屏才整屏铺开
   const calHere = S.view === 'calendar' && window.innerWidth > 900;
-  // 财务只占右栏，中栏继续是笔记列表：不做二级页面
-  const hide = S.view !== 'notes' && !calHere && S.view !== 'finance';
+  // 财务页也是一整屏：中栏列表一起让位，正文区拿全宽（不做二级列表页）
+  const hide = S.view !== 'notes' && !calHere;
   host.classList.toggle('hidden', hide);
   if(hide) return;
   if(calHere){ renderCalList(); return; }
@@ -18174,7 +18213,7 @@ function openNoteInfo(){
 /* ==================== 财务与资产 ==================== */
 /* 记账 + 物品资产（日均成本 / 折旧 / 回本进度）。
    数据全部存在 S.finance 里，跟着本地存储和云同步走，不依赖任何后端。 */
-const FIN_TABS = [['overview','概览'],['tx','流水'],['asset','物品'],['account','账户']];
+const FIN_TABS = [['overview','概览'],['tx','流水'],['asset','物品'],['account','账户与分类']];
 let FIN_TAB = 'overview';
 let FIN_MONTH = '';          // 'YYYY-MM'，流水 / 概览用
 let FIN_EDIT = null;         // 正在编辑的流水 / 账户 / 物品
@@ -18245,7 +18284,20 @@ function FIN(){
   }
   if(!Array.isArray(f.txs)) f.txs = [];
   if(!Array.isArray(f.assets)) f.assets = [];
+  // 老数据没带版本号（财务是后加的，之前也不参与云同步）：补一个，
+  // 否则 localPayload 里的 financeAt 一直是 0，上不了云、换设备就空
+  if(!f.updatedAt){
+    const hasData = (f.txs && f.txs.length) || (f.assets && f.assets.length);
+    f.updatedAt = hasData ? Date.now() : 0;
+  }
   return f;
+}
+/* 财务改动统一走这里：打上 updatedAt（云同步按它后写覆盖）并排一次同步 */
+function finSave(){
+  const f = FIN();
+  f.updatedAt = Date.now();
+  save();
+  try{ if(typeof queueSync === 'function') queueSync(); }catch(e){}
 }
 function finAcc(id){ return FIN().accounts.find(a=>a && a.id === id) || null; }
 function finCat(id){ return FIN().categories.find(c=>c && c.id === id) || null; }
@@ -18373,7 +18425,7 @@ function renderFinance(){
   scrollEl.scrollTop = 0;
   scrollEl.innerHTML = finShellHtml();
   const pr = document.getElementById('finPrivacy');
-  if(pr) pr.onclick = ()=>{ FIN().privacy = !FIN().privacy; save(); finPaint(); };
+  if(pr) pr.onclick = ()=>{ FIN().privacy = !FIN().privacy; finSave(); finPaint(); };
   const add = document.getElementById('finAdd');
   if(add) add.onclick = ()=>openFinTxDialog(null, 'expense');
   const x = document.getElementById('finClose');
@@ -18504,7 +18556,7 @@ function finBindOverview(){
     if(v === null) return;
     const cents = v.trim() === '' ? 0 : finParseYuan(v);
     if(cents === null){ toast('金额格式不对'); return; }
-    FIN().budgetCents = cents; save(); finPaint();
+    FIN().budgetCents = cents; finSave(); finPaint();
   };
   body.querySelectorAll('[data-fingo]').forEach(a=>a.onclick = e=>{
     e.preventDefault(); FIN_TAB = a.dataset.fingo; finPaint();
@@ -18512,20 +18564,78 @@ function finBindOverview(){
 }
 
 /* ---------- 流水 ---------- */
+/* 流水筛选：类型 / 分类 / 账户 / 关键词，只放内存里，切走再回来还在 */
+const FIN_FILTER = { type:'', cat:'', acc:'', q:'' };
+const FIN_CAT_KIND = { kind:'expense' };   // 分类管理当前看哪一类
+function finFilterActive(){
+  const f = FIN_FILTER;
+  return !!(f.type || f.cat || f.acc || (f.q || '').trim());
+}
+function finTxFiltered(){
+  const f = FIN_FILTER, q = (f.q || '').trim().toLowerCase();
+  return FIN().txs.filter(t=>{
+    if(!t || !t.date) return false;
+    if(finMonthOf(t.date) !== FIN_MONTH) return false;
+    if(f.type && t.type !== f.type) return false;
+    if(f.cat && t.categoryId !== f.cat) return false;
+    if(f.acc && t.accountId !== f.acc && t.targetAccountId !== f.acc) return false;
+    if(q){
+      const c = finCat(t.categoryId), a = finAcc(t.accountId), tg = finAcc(t.targetAccountId);
+      const hay = [t.note, c && c.name, a && a.name, tg && tg.name, ({expense:'支出',income:'收入',transfer:'转账'})[t.type]]
+        .filter(Boolean).join(' ').toLowerCase();
+      if(hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  }).sort((a,b)=> (b.date || '').localeCompare(a.date || '') || (b.createdAt||0) - (a.createdAt||0));
+}
+const FIN_TYPE_TEXT = { expense:'支出', income:'收入', transfer:'转账' };
+
 function finTxHtml(){
-  const list = FIN().txs
-    .filter(t=>t && finMonthOf(t.date) === FIN_MONTH)
-    .sort((a,b)=> (b.date || '').localeCompare(a.date || '') || (b.createdAt||0) - (a.createdAt||0));
-  const sum = finMonthSummary(FIN_MONTH);
+  const list = finTxFiltered();
+  const monthAll = FIN().txs.filter(t=>t && t.date && finMonthOf(t.date) === FIN_MONTH).length;
+  const sum = list.reduce((a,t)=>{
+    if(t.type === 'income') a.income += t.amountCents;
+    else if(t.type === 'expense') a.expense += t.amountCents;
+    return a;
+  }, { income:0, expense:0 });
+  sum.balance = sum.income - sum.expense;
+
   const groups = {};
   list.forEach(t=>{ (groups[t.date] = groups[t.date] || []).push(t); });
   const days = Object.keys(groups).sort((a,b)=>b.localeCompare(a));
+  const cats = FIN().categories.slice().sort((a,b)=> String(a.kind).localeCompare(String(b.kind)));
+  const accs = FIN().accounts.slice().sort((a,b)=>(a.sortOrder||0)-(b.sortOrder||0));
+  const f = FIN_FILTER, on = finFilterActive();
+
   return `<div class="fin-monthbar">
     <button type="button" class="fin-nav" data-finmon="-1">‹</button>
     <b>${FIN_MONTH.replace('-',' 年 ')} 月</b>
     <button type="button" class="fin-nav" data-finmon="1">›</button>
     <span class="fin-sum">收入 <i class="in">${finFmt(sum.income)}</i> · 支出 <i class="out">${finFmt(sum.expense)}</i> · 结余 <i>${finFmt(sum.balance)}</i></span>
-    <span class="fin-sum">共 ${list.length} 笔</span>
+    <span class="fin-sum">${on ? '筛出 ' + list.length + ' / ' + monthAll : '共 ' + list.length} 笔</span>
+    <button type="button" class="fin-ghost fin-export" id="finExport" title="把当前筛选结果导出成 CSV">↓ 导出 CSV</button>
+  </div>
+  <div class="fin-filters">
+    <select class="fin-fsel" id="finFType" aria-label="按类型筛选">
+      ${[['','全部类型'],['expense','支出'],['income','收入'],['transfer','转账']]
+        .map(([k,l])=>`<option value="${k}"${f.type===k?' selected':''}>${l}</option>`).join('')}
+    </select>
+    <select class="fin-fsel" id="finFCat" aria-label="按分类筛选">
+      <option value="">全部分类</option>
+      ${['expense','income'].map(k=>{
+        const sub = cats.filter(c=>c.kind === k);
+        if(!sub.length) return '';
+        return `<optgroup label="${k === 'income' ? '收入' : '支出'}">`
+          + sub.map(c=>`<option value="${c.id}"${f.cat===c.id?' selected':''}>${c.icon || '📦'} ${esc(c.name)}</option>`).join('')
+          + `</optgroup>`;
+      }).join('')}
+    </select>
+    <select class="fin-fsel" id="finFAcc" aria-label="按账户筛选">
+      <option value="">全部账户</option>
+      ${accs.map(a=>`<option value="${a.id}"${f.acc===a.id?' selected':''}>${esc(a.name)}</option>`).join('')}
+    </select>
+    <input type="search" class="fin-fq" id="finFQ" placeholder="搜索备注、分类或账户" value="${esc(f.q || '')}">
+    ${on ? `<button type="button" class="fin-fclear" id="finFClear">清除筛选</button>` : ''}
   </div>
   ${days.length ? days.map(d=>{
     const items = groups[d];
@@ -18545,13 +18655,76 @@ function finTxHtml(){
         </button>`;
       }).join('')}
     </div>`;
-  }).join('') : `<p class="fin-empty">这个月还没有记账。<button type="button" class="fin-link" data-finnew="1">记第一笔</button></p>`}`;
+  }).join('')
+  : (monthAll
+      ? `<div class="fin-noresult">没有符合筛选的记录${on ? '<button type="button" class="fin-link" id="finFClear2">清除筛选</button>' : ''}</div>`
+      : `<p class="fin-empty">这个月还没有记账。<button type="button" class="fin-link" data-finnew="1">记第一笔</button></p>`)}`;
 }
+
+/* ---------- 导出 CSV ---------- */
+function finCsvCell(v){
+  const t = String(v == null ? '' : v);
+  return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+}
+function finExportCsv(){
+  const rows = finTxFiltered();
+  if(!rows.length){ toast('没有可导出的记录'); return; }
+  const head = ['日期','类型','分类','账户','转入账户','金额（元）','备注'];
+  const lines = [head.map(finCsvCell).join(',')];
+  rows.forEach(t=>{
+    const c = finCat(t.categoryId), a = finAcc(t.accountId), tg = finAcc(t.targetAccountId);
+    const amt = (t.amountCents / 100).toFixed(2);
+    lines.push([
+      t.date,
+      FIN_TYPE_TEXT[t.type] || t.type,
+      c ? c.name : (t.type === 'transfer' ? '账户互转' : ''),
+      a ? a.name : '',
+      tg ? tg.name : '',
+      t.type === 'expense' ? '-' + amt : amt,
+      t.note || ''
+    ].map(finCsvCell).join(','));
+  });
+  // 带 BOM，Excel 打开中文才不乱码
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type:'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = '记账-' + FIN_MONTH + '.csv';
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 1200);
+  toast('已导出 ' + rows.length + ' 笔');
+}
+
 function finBindTx(){
   const body = document.getElementById('finBody'); if(!body) return;
+  const repaint = (keepFocus)=>{
+    finPaint();
+    if(!keepFocus) return;
+    const q = document.getElementById('finFQ');
+    if(q){ q.focus(); const n = q.value.length; try{ q.setSelectionRange(n, n); }catch(e){} }
+  };
   body.querySelectorAll('[data-finmon]').forEach(b=>b.onclick = ()=>{ FIN_MONTH = finShiftMonth(FIN_MONTH, +b.dataset.finmon); finPaint(); });
   body.querySelectorAll('[data-fintx]').forEach(b=>b.onclick = ()=>openFinTxDialog(b.dataset.fintx));
   body.querySelectorAll('[data-finnew]').forEach(b=>b.onclick = ()=>openFinTxDialog(null));
+  const ty = document.getElementById('finFType');
+  if(ty) ty.onchange = ()=>{ FIN_FILTER.type = ty.value; FIN_FILTER.cat = ''; finPaint(); };  // 换类型后旧分类可能不适用
+  const ct = document.getElementById('finFCat');
+  if(ct) ct.onchange = ()=>{ FIN_FILTER.cat = ct.value; finPaint(); };
+  const ac = document.getElementById('finFAcc');
+  if(ac) ac.onchange = ()=>{ FIN_FILTER.acc = ac.value; finPaint(); };
+  const clr = ()=>{ FIN_FILTER.type = ''; FIN_FILTER.cat = ''; FIN_FILTER.acc = ''; FIN_FILTER.q = ''; finPaint(); };
+  const c1 = document.getElementById('finFClear'); if(c1) c1.onclick = clr;
+  const c2 = document.getElementById('finFClear2'); if(c2) c2.onclick = clr;
+  const ex = document.getElementById('finExport'); if(ex) ex.onclick = finExportCsv;
+  const q = document.getElementById('finFQ');
+  if(q){
+    let timer = null;
+    q.oninput = ()=>{
+      const v = q.value;
+      clearTimeout(timer);
+      timer = setTimeout(()=>{ FIN_FILTER.q = v; repaint(true); }, 280);   // 打字时别每一键都重绘
+    };
+    q.onkeydown = e=>{ if(e.key === 'Enter'){ e.preventDefault(); clearTimeout(timer); FIN_FILTER.q = q.value; repaint(true); } };
+  }
 }
 
 /* ---------- 账户 ---------- */
@@ -18574,12 +18747,101 @@ function finAccHtml(){
         <span class="fa-bal ${bal < 0 ? 'neg' : ''}">${finFmt(bal)}</span>
       </button>`;
     }).join('') : `<p class="fin-empty">还没有账户</p>`}
+  </section>
+  ${finCatsHtml()}`;
+}
+
+/* ---------- 分类（自定义） ---------- */
+const FIN_KIND_TEXT = { expense:'支出', income:'收入', asset:'我的物品' };
+function finCatKind(){ return FIN_CAT_KIND.kind || 'expense'; }
+function finCatUsed(id){
+  const f = FIN();
+  return f.txs.filter(t=>t && t.categoryId === id).length + f.assets.filter(a=>a && a.categoryId === id).length;
+}
+function finCatsHtml(){
+  const kind = finCatKind();
+  const list = FIN().categories.filter(c=>c && c.kind === kind);
+  return `<section class="fin-card">
+    <h3>分类 <button type="button" class="fin-link" data-fincatnew="1">+ 新建分类</button></h3>
+    <div class="fin-seg fin-catseg" id="finCatSeg">
+      ${['expense','income','asset'].map(k=>
+        `<button type="button" data-fincatseg="${k}" class="${k===kind?'on':''}">${FIN_KIND_TEXT[k]}</button>`).join('')}
+    </div>
+    <div class="fin-chips">
+      ${list.length ? list.map(c=>`<span class="fin-chip">
+        <i>${c.icon || '📦'}</i><b>${esc(c.name)}</b>
+        <button type="button" data-fincatedit="${c.id}" title="编辑" aria-label="编辑">✏️</button>
+        <button type="button" class="del" data-fincatdel="${c.id}" title="删除" aria-label="删除">🗑</button>
+      </span>`).join('') : `<p class="fin-empty">这一类还没有分类，点右上角新建。</p>`}
+    </div>
+    <p class="fin-hint">分类可以改名字和图标；删除时用过的记账会变成「未分类」，不会跟着删。</p>
   </section>`;
+}
+function openFinCatDialog(id){
+  const c = id ? finCat(id) : null;
+  const kind = c ? c.kind : finCatKind();
+  const html = `
+    <div class="fin-seg" id="finCatKind">
+      ${['expense','income','asset'].map(k=>
+        `<button type="button" data-ck="${k}" class="${k===kind?'on':''}">${FIN_KIND_TEXT[k]}</button>`).join('')}
+    </div>
+    <div class="fin-fld"><label>名称</label>
+      <input type="text" id="finCatName" maxlength="12" placeholder="例如：宠物" value="${c ? esc(c.name) : ''}"></div>
+    <div class="fin-fld"><label>图标（一个 emoji）</label>
+      <input type="text" id="finCatIcon" maxlength="4" value="${c ? esc(c.icon || '📦') : '📦'}"></div>
+    ${c ? `<button type="button" class="fin-danger" id="finCatDel">删除这个分类</button>` : ''}`;
+
+  finDialog(html, (ov)=>{
+    const box = ov.querySelector('#finCatKind');
+    let pick = kind;
+    box.querySelectorAll('[data-ck]').forEach(b=>b.onclick = ()=>{
+      pick = b.dataset.ck;
+      box.querySelectorAll('[data-ck]').forEach(x=>x.classList.toggle('on', x === b));
+    });
+    const del = ov.querySelector('#finCatDel');
+    if(del) del.onclick = ()=>{
+      const used = finCatUsed(c.id);
+      if(!confirm(used ? `有 ${used} 条记录在用「${c.name}」，删掉后它们会变成未分类。继续？` : `删除分类「${c.name}」？`)) return;
+      const f = FIN();
+      f.categories = f.categories.filter(x=>x.id !== c.id);
+      f.txs.forEach(t=>{ if(t.categoryId === c.id) t.categoryId = null; });
+      f.assets.forEach(a=>{ if(a.categoryId === c.id) a.categoryId = null; });
+      ov.classList.remove('open'); finSave(); finPaint(); toast('已删除分类');
+    };
+    ov.querySelector('#finDlgOk').onclick = ()=>{
+      const name = ov.querySelector('#finCatName').value.trim();
+      if(!name){ toast('给分类起个名字'); return; }
+      const icon = (ov.querySelector('#finCatIcon').value.trim() || '📦').slice(0, 4);
+      const f = FIN();
+      const dup = f.categories.find(x=>x.id !== (c && c.id) && x.kind === pick && x.name === name);
+      if(dup){ toast('这一类里已经有同名分类了'); return; }
+      if(c){
+        Object.assign(c, { name, icon, kind: pick });
+      }else{
+        f.categories.push({ id:'fc'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), kind: pick, name, icon, color:'' });
+      }
+      ov.classList.remove('open'); finSave(); finPaint(); toast(c ? '已保存分类' : '分类加好了');
+    };
+  });
 }
 function finBindAcc(){
   const body = document.getElementById('finBody'); if(!body) return;
   body.querySelectorAll('[data-finacc]').forEach(b=>b.onclick = ()=>openFinAccDialog(b.dataset.finacc));
   body.querySelectorAll('[data-finaccnew]').forEach(b=>b.onclick = ()=>openFinAccDialog(null));
+  // 分类
+  body.querySelectorAll('[data-fincatseg]').forEach(b=>b.onclick = ()=>{ FIN_CAT_KIND.kind = b.dataset.fincatseg; finPaint(); });
+  body.querySelectorAll('[data-fincatnew]').forEach(b=>b.onclick = ()=>openFinCatDialog(null));
+  body.querySelectorAll('[data-fincatedit]').forEach(b=>b.onclick = ()=>openFinCatDialog(b.dataset.fincatedit));
+  body.querySelectorAll('[data-fincatdel]').forEach(b=>b.onclick = ()=>{
+    const c = finCat(b.dataset.fincatdel); if(!c) return;
+    const used = finCatUsed(c.id);
+    if(!confirm(used ? `有 ${used} 条记录在用「${c.name}」，删掉后它们会变成未分类。继续？` : `删除分类「${c.name}」？`)) return;
+    const f = FIN();
+    f.categories = f.categories.filter(x=>x.id !== c.id);
+    f.txs.forEach(t=>{ if(t.categoryId === c.id) t.categoryId = null; });
+    f.assets.forEach(a=>{ if(a.categoryId === c.id) a.categoryId = null; });
+    finSave(); finPaint(); toast('已删除分类');
+  });
 }
 
 /* ---------- 物品 ---------- */
@@ -18707,14 +18969,14 @@ function openFinTxDialog(id, presetType){
                                        createdAt: Date.now() }, payload));
       }
       ov.classList.remove('open');
-      save(); finPaint(); toast(t ? '已更新' : '记好了');
+      finSave(); finPaint(); toast(t ? '已更新' : '记好了');
     };
     const del = ov.querySelector('#finTxDel');
     if(del) del.onclick = ()=>{
       if(!confirm('删除这笔记录？')) return;
       const i = FIN().txs.findIndex(x=>x && x.id === t.id);
       if(i >= 0) FIN().txs.splice(i,1);
-      ov.classList.remove('open'); save(); finPaint(); toast('已删除');
+      ov.classList.remove('open'); finSave(); finPaint(); toast('已删除');
     };
   });
 }
@@ -18746,10 +19008,10 @@ function openFinAccDialog(id){
       if(a) Object.assign(a, payload);
       else FIN().accounts.push(Object.assign({ id:'fa'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),
                                                color:'#287a52', sortOrder: FIN().accounts.length, archived:false }, payload));
-      ov.classList.remove('open'); save(); finPaint(); toast(a ? '已保存' : '账户加好了');
+      ov.classList.remove('open'); finSave(); finPaint(); toast(a ? '已保存' : '账户加好了');
     };
     const arch = ov.querySelector('#finAccArch');
-    if(arch) arch.onchange = ()=>{ a.archived = arch.checked; save(); };
+    if(arch) arch.onchange = ()=>{ a.archived = arch.checked; finSave(); };
     const del = ov.querySelector('#finAccDel');
     if(del) del.onclick = ()=>{
       if(FIN().txs.some(t=>t && (t.accountId === a.id || t.targetAccountId === a.id))){
@@ -18758,7 +19020,7 @@ function openFinAccDialog(id){
       if(!confirm('删除账户「' + a.name + '」？')) return;
       const i = FIN().accounts.findIndex(x=>x && x.id === a.id);
       if(i >= 0) FIN().accounts.splice(i,1);
-      ov.classList.remove('open'); save(); finPaint(); toast('已删除');
+      ov.classList.remove('open'); finSave(); finPaint(); toast('已删除');
     };
   });
 }
@@ -18841,14 +19103,14 @@ function openFinAssetDialog(id){
       if(a) Object.assign(a, payload);
       else FIN().assets.push(Object.assign({ id:'fi'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),
                                              startedOn:null, createdAt: Date.now() }, payload));
-      ov.classList.remove('open'); save(); finPaint(); toast(a ? '已保存' : '物品加好了');
+      ov.classList.remove('open'); finSave(); finPaint(); toast(a ? '已保存' : '物品加好了');
     };
     const del = ov.querySelector('#finAsDel');
     if(del) del.onclick = ()=>{
       if(!confirm('删除物品「' + a.name + '」？')) return;
       const i = FIN().assets.findIndex(x=>x && x.id === a.id);
       if(i >= 0) FIN().assets.splice(i,1);
-      ov.classList.remove('open'); save(); finPaint(); toast('已删除');
+      ov.classList.remove('open'); finSave(); finPaint(); toast('已删除');
     };
   });
 }
@@ -19526,8 +19788,13 @@ function localPayload(){
   }));
   return {
     notes: live.concat(tombs),
-    // 账号级零散状态：待办归档（archiveAt 是版本号，服务端后写覆盖）
-    prefs: { todoArchived: Array.isArray(S.todoArchived) ? S.todoArchived : [], archiveAt: Number(S.todoArchivedAt) || 0 },
+    // 账号级零散状态：待办归档 + 财务账本（各自的版本号分开算，服务端按块合并）
+    prefs: {
+      todoArchived: Array.isArray(S.todoArchived) ? S.todoArchived : [],
+      archiveAt: Number(S.todoArchivedAt) || 0,
+      finance: (S.finance && typeof S.finance === 'object') ? S.finance : null,
+      financeAt: Number(S.finance && S.finance.updatedAt) || 0
+    },
     notebooks: S.notebooks.map(nb=>({
       id:nb.id, name:nb.name, color:nb.color||'', open:nb.open!==false,
       deleted:!!nb.deleted, updatedAt:nb.updatedAt||0,
@@ -19608,6 +19875,18 @@ function applyRemote(data){
       S.todoArchived = remotePrefs.todoArchived;
       S.todoArchivedAt = remoteAt;
       changed = true;
+    }
+  }
+  // 财务账本：整块按 financeAt 后写覆盖（记账 / 分类 / 账户 / 物品都在里面）
+  if(remotePrefs && remotePrefs.finance && typeof remotePrefs.finance === 'object'){
+    const fAt = Number(remotePrefs.financeAt) || 0;
+    const mine = Number(S.finance && S.finance.updatedAt) || 0;
+    if(fAt > mine){
+      const inc = remotePrefs.finance;
+      if(Array.isArray(inc.txs) && Array.isArray(inc.accounts) && Array.isArray(inc.categories)){
+        S.finance = Object.assign({}, inc, { updatedAt: fAt });
+        changed = true;
+      }
     }
   }
   // 把云端同步过来的标签也记进历史库，之后即使从笔记上摘掉也还能再选

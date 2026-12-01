@@ -925,6 +925,9 @@ body.ol-touch .ol-item{padding-top:6px;padding-bottom:6px}
 .fmt-bar button[data-fmt="ai"]{color:rgb(var(--ivy-ink))}
 .fmt-bar button[data-fmt="ai"]:hover{background:rgb(var(--ivy-soft));color:rgb(var(--ivy-ink))}
 .fmt-bar button[data-fmt="ai"] svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+/* 撤销 / 重做：用图标，尺寸和前后邻居的图标一致 */
+.fmt-bar button[data-fmt="undo"] svg,.fmt-bar button[data-fmt="redo"] svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fmt-bar button[data-fmt="undo"],.fmt-bar button[data-fmt="redo"]{padding:0 6px}
 .fmt-bar button{
   height:26px;min-width:22px;padding:0 4px;border-radius:6px;font-size:12px;color:rgb(var(--muted));
   transition:background .14s,color .14s,transform .1s;
@@ -1137,6 +1140,43 @@ body.ol-touch .ol-item{padding-top:6px;padding-bottom:6px}
 .nb-btn.ghost:hover{background:rgb(var(--hover))}
 .nb-btn.go{background:rgb(var(--ivy));color:#fff;display:flex;align-items:center;gap:6px}
 .nb-btn.go:hover{background:rgb(var(--ivy-hover))}
+/* ---- 按标题拆分笔记 ---- */
+.sp-dlg{width:min(470px,100%)}
+.sp-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.sp-seg{display:flex;gap:4px;padding:3px;border-radius:9px;background:rgb(var(--sunken));border:.5px solid rgb(var(--line))}
+.sp-seg button{flex:1;height:30px;border-radius:7px;font-size:12px;font-weight:500;color:rgb(var(--muted));transition:background .14s,color .14s}
+.sp-seg button.on{background:rgb(var(--surface));color:rgb(var(--ivy-ink));box-shadow:0 1px 3px rgb(16 24 32 / .1)}
+.sp-sel{
+  width:100%;height:36px;border-radius:9px;padding:0 10px;font:inherit;font-size:12.5px;
+  color:rgb(var(--ink));background:rgb(var(--surface));border:.5px solid rgb(var(--line));outline:none;
+}
+.sp-sel:focus{border-color:rgb(var(--ivy)/.55);box-shadow:0 0 0 3px rgb(var(--ivy)/.1)}
+.sp-keep{display:flex;gap:9px;align-items:flex-start;padding:11px 12px;margin-bottom:12px;
+  border-radius:11px;background:rgb(var(--sunken));border:.5px solid rgb(var(--line));cursor:pointer}
+.sp-keep input{margin:2px 0 0;flex:0 0 auto;accent-color:rgb(var(--ivy))}
+.sp-keep b{display:block;font-size:12.5px;font-weight:600;color:rgb(var(--ink))}
+.sp-keep em{display:block;font-style:normal;font-size:11px;line-height:1.6;color:rgb(var(--muted));margin-top:3px}
+.sp-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.sp-bar>span:first-child{font-size:11.5px;color:rgb(var(--muted))}
+.sp-links{display:flex;gap:12px}
+.sp-links button{font-size:11.5px;color:rgb(var(--ivy));padding:2px 0}
+.sp-links button:hover{text-decoration:underline;text-underline-offset:2px}
+.sp-list{max-height:min(38vh,300px);overflow-y:auto;overscroll-behavior:contain;
+  border:.5px solid rgb(var(--line));border-radius:11px;padding:4px;background:rgb(var(--surface))}
+.sp-item{display:flex;align-items:center;gap:10px;width:100%;padding:8px 9px;border-radius:8px;cursor:pointer;
+  transition:background .14s}
+.sp-item:hover{background:rgb(var(--hover))}
+.sp-item input{flex:0 0 auto;accent-color:rgb(var(--ivy))}
+.sp-item .no{width:16px;text-align:right;font-size:11px;color:rgb(var(--faint));font-variant-numeric:tabular-nums;flex:0 0 auto}
+.sp-item .tt{flex:1;min-width:0;font-size:12.5px;color:rgb(var(--ink));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-item .ln{flex:0 0 auto;font-size:10.5px;color:rgb(var(--faint));font-variant-numeric:tabular-nums}
+.sp-empty{padding:22px 12px;text-align:center;font-size:12px;line-height:1.7;color:rgb(var(--muted))}
+.sp-empty b{color:rgb(var(--ink-2))}
+@media (max-width:560px){
+  .sp-grid{grid-template-columns:1fr}
+  .sp-dlg{padding:17px 16px 14px}
+  .sp-list{max-height:34vh}
+}
 .nb-btn.go svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .nb-dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto;opacity:.9}
 /* 删除确认模式：隐藏输入相关区块，只留预览 + 危险按钮 */
@@ -4024,6 +4064,43 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     </div>
   </div>
 </div>
+
+<!-- 按标题拆分笔记 -->
+<div class="nb-ov" id="spOv">
+  <div class="nb-dlg sp-dlg" role="dialog" aria-modal="true" aria-labelledby="spTitle">
+    <div class="nb-top">
+      <div class="nb-ico" id="spIco"></div>
+      <div class="nb-tt"><h3 id="spTitle">按标题拆分笔记</h3>
+        <p id="spDesc">勾选要独立成篇的章节；未选择的内容继续留在原笔记中。</p></div>
+      <button class="nb-x" id="spX" aria-label="关闭">×</button>
+    </div>
+    <div class="sp-grid">
+      <div>
+        <label class="nb-lbl">拆分层级</label>
+        <div class="sp-seg" id="spLevel"></div>
+      </div>
+      <div>
+        <label class="nb-lbl" for="spNb">章节笔记本</label>
+        <select class="sp-sel" id="spNb"></select>
+      </div>
+    </div>
+    <label class="sp-keep" id="spKeepWrap">
+      <input type="checkbox" id="spKeep" checked>
+      <span><b>在原笔记中保留首个标题前的前言</b>
+        <em>前言不会复制到章节笔记，避免内容重复。</em></span>
+    </label>
+    <div class="sp-bar">
+      <span id="spSum">已选择 0 / 0 篇</span>
+      <span class="sp-links"><button type="button" id="spAll">全选</button><button type="button" id="spInvert">反选</button></span>
+    </div>
+    <div class="sp-list" id="spList"></div>
+    <div class="nb-foot">
+      <span class="nb-tip">Esc 取消</span>
+      <button class="nb-btn ghost" id="spCancel">取消</button>
+      <button class="nb-btn go" id="spOk"></button>
+    </div>
+  </div>
+</div>
 <div class="lk-ov" id="lkOv">
   <div class="lk-dlg" role="dialog" aria-modal="true" aria-labelledby="lkTitle">
     <div class="lk-ico" id="lkIco"></div>
@@ -4127,6 +4204,9 @@ const ICONS = {
   moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4 8.2 8.2 0 1 0 20 14.5"/>',
   more:'<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
   x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  split:'<circle cx="6" cy="6" r="2.4"/><circle cx="6" cy="18" r="2.4"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
+  redo:'<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
   pencil:'<path d="M4 20h4L20 8a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 6.5 17.5 9.5"/>',
   eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12"/><circle cx="12" cy="12" r="3"/>',
   outline:'<path d="M4 6h16M7 12h10M10 18h4"/>',
@@ -4193,7 +4273,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '2.92', at: '2026-12-01 10:44' };
+window.IVY_BUILD = { id: '2.93', at: '2026-12-01 11:20' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches
@@ -7783,6 +7863,25 @@ function submitNbDialog(){
     if(e.metaKey || e.ctrlKey || e.altKey){ e.stopPropagation(); }
   }, true);
 })();
+(function bindSplitDialog(){
+  const ov = $('#spOv'); if(!ov) return;
+  $('#spX').onclick = closeSplit;
+  $('#spCancel').onclick = closeSplit;
+  $('#spOk').onclick = doSplit;
+  ov.addEventListener('mousedown', e=>{ if(e.target === ov) closeSplit(); });
+  $('#spKeep').onchange = e=>{ SP.keep = e.currentTarget.checked; };
+  $('#spNb').onchange = e=>{ SP.nbId = e.currentTarget.value || null; };
+  $('#spAll').onclick = ()=>{ SP.picked = new Set(SP.items.map((_, i)=>i)); paintSpChecks(); };
+  $('#spInvert').onclick = ()=>{
+    const next = new Set();
+    SP.items.forEach((_, i)=>{ if(!SP.picked.has(i)) next.add(i); });
+    SP.picked = next; paintSpChecks();
+  };
+  document.addEventListener('keydown', e=>{
+    if(!ov.classList.contains('open') || e.isComposing || e.keyCode === 229) return;
+    if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); closeSplit(); }
+  }, true);
+})();
 function createNotebook(name, color, noteToMove, parentId){
   const now = Date.now();
   const pid = parentId || null;
@@ -8624,6 +8723,7 @@ function countWords(md){
 /* ---- 标题下的 Markdown 工具条 ----
    顺序：/ H ｜ B I S 高亮 ｜ 待办 无序列表 有序列表 缩进 引用 @日程 ｜ 双链 链接 分割 ｜ AI ｜ 代码 表格 图表 表情 ｜ ? */
 const FMT_GROUPS = [
+  [['undo','撤销','撤销上一步（⌘Z / Ctrl+Z）'],['redo','重做','重做（⌘⇧Z 或 ⌘Y）']],
   [['insert','/','插入菜单：标题、待办、日期与提醒、表格、代码块、图表…（⌘/ 或 Ctrl+/）']],
   [['h','H','标题级别（一号～六号）']],
   [['b','B','加粗'],['i','I','斜体'],['s','S','删除线'],['mark','高亮','文本高亮 ==文字==']],
@@ -8672,7 +8772,13 @@ function renderFmtBar(){
   // 不然按钮一多它就掉到第二行去，和工具栏不在一条水平线上
   bar.innerHTML = '<span class="fmt-main">' + FMT_GROUPS.map((g,gi)=>
     '<span class="fmt-g">' + (gi ? '<span class="fmt-sep"></span>' : '') +
-    g.map(([k,label,tip])=>`<button data-fmt="${k}" title="${tip}">${k==='ai' ? ic('spark') : (k==='i' ? '<span class="fmt-ital">I</span>' : label)}</button>`).join('') +
+    g.map(([k,label,tip])=>{
+      const inner = k==='ai' ? ic('spark')
+        : k==='i' ? '<span class="fmt-ital">I</span>'
+        : (k==='undo' || k==='redo') ? ic(k)
+        : label;
+      return `<button data-fmt="${k}" title="${tip}" aria-label="${label}">${inner}</button>`;
+    }).join('') +
     '</span>'
   ).join('') + '</span>' +
   '<span class="fmt-g fmt-view"><span class="fmt-sep"></span>' +
@@ -8695,6 +8801,8 @@ function renderFmtBar(){
     b.onmousedown = e=>e.preventDefault();          // 别抢走正文里的选区
     b.onclick = ()=>{
       const k = b.dataset.fmt;
+      if(k==='undo'){ histUndo(); return; }
+      if(k==='redo'){ histRedo(); return; }
       if(k==='insert') openInsertMenu(b);
       else if(k==='h') openHeadingMenu(b);
       else if(k==='due') openRemindDialog({insert:true});
@@ -17821,6 +17929,168 @@ function openNoteInfo(){
   };
 }
 
+/* ==================== 按标题拆分笔记 ==================== */
+/* 正文按「第 level 级标题」切开：同级标题开新章节；
+   比它更高级的标题（# 更少）会结束当前章节，那部分内容算前言 / 无归属 */
+const SP = { level:2, levels:[2], counts:{}, pre:'', items:[], picked:new Set(), nbId:null, keep:true, noteId:null };
+
+function splitSections(body, level){
+  const lines = String(body || '').split('\n');
+  const secs = []; let cur = null; const pre = [];
+  for(const ln of lines){
+    const m = ln.match(/^(#{1,6})\s+(.*)$/);
+    if(m && m[1].length <= level){
+      if(m[1].length === level){
+        if(cur) secs.push(cur);
+        cur = { title:(m[2] || '').trim(), lines:[], head:ln };
+      }else{
+        if(cur){ secs.push(cur); cur = null; }      // 遇到更高一级的标题：这一节到此为止
+        pre.push(ln);
+      }
+      continue;
+    }
+    if(cur) cur.lines.push(ln); else pre.push(ln);
+  }
+  if(cur) secs.push(cur);
+  return {
+    pre: pre.join('\n').replace(/^\n+|\n+$/g, ''),
+    items: secs.map(x=>{
+      const b = x.lines.join('\n').replace(/^\n+|\n+$/g, '');
+      return { title:x.title, body:b, raw:(x.head + (b ? '\n' + b : '')) };
+    })
+  };
+}
+/* 正文里实际出现过哪几级标题（只列前 4 级，再多也没人用） */
+function spLevelsOf(body){
+  const found = new Set();
+  String(body || '').split('\n').forEach(ln=>{
+    const m = ln.match(/^(#{1,6})\s+\S/);
+    if(m) found.add(m[1].length);
+  });
+  return [1,2,3,4].filter(l=>found.has(l));
+}
+function spCharCount(t){ return String(t || '').replace(/\s/g, '').length; }
+
+function openSplitNote(){
+  const n = noteById(S.active);
+  if(!n){ toast('先打开一篇笔记'); return; }
+  const ov = $('#spOv'); if(!ov) return;
+  const lv = spLevelsOf(n.body);
+  SP.noteId = n.id;
+  SP.nbId = n.notebookId || null;
+  SP.keep = true;
+  SP.levels = lv.length ? lv : [1, 2];
+  SP.counts = {};
+  SP.levels.forEach(l=>{ SP.counts[l] = splitSections(n.body, l).items.length; });
+  SP.level = (lv.includes(2) ? 2 : lv[0]) || 2;
+  if(!SP.levels.includes(SP.level)) SP.level = SP.levels[0];
+
+  $('#spIco').innerHTML = ic('split');
+  const sel = $('#spNb');
+  sel.innerHTML = `<option value="">不归类</option>` + S.notebooks
+    .filter(x=>!x.deleted)
+    .map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+  sel.value = SP.nbId || '';
+  $('#spKeep').checked = true;
+  paintSpLevels();
+  renderSplitList();
+  ov.classList.add('open');
+}
+
+function paintSpLevels(){
+  const box = $('#spLevel'); if(!box) return;
+  box.innerHTML = SP.levels.map(l=>
+    `<button type="button" data-lv="${l}" class="${l === SP.level ? 'on' : ''}">H${l} · ${SP.counts[l] || 0} 节</button>`
+  ).join('');
+  box.querySelectorAll('[data-lv]').forEach(b=>b.onclick = ()=>{
+    SP.level = +b.dataset.lv;
+    paintSpLevels();
+    renderSplitList();
+  });
+}
+
+function renderSplitList(){
+  const n = noteById(SP.noteId); if(!n) return;
+  const r = splitSections(n.body, SP.level);
+  SP.pre = r.pre; SP.items = r.items;
+  SP.picked = new Set(r.items.map((_, i)=>i));          // 默认全选，和截图一致
+  const list = $('#spList');
+  if(!r.items.length){
+    list.innerHTML = `<div class="sp-empty"><b>这篇笔记里没有 H${SP.level} 标题</b><br>换个拆分层级，或在正文里用「## 小标题」分段。</div>`;
+  }else{
+    list.innerHTML = r.items.map((it, i)=>`
+      <label class="sp-item">
+        <input type="checkbox" data-spi="${i}" ${SP.picked.has(i) ? 'checked' : ''}>
+        <span class="no">${i + 1}</span>
+        <span class="tt">${esc(it.title || '未命名章节')}</span>
+        <span class="ln">${spCharCount(it.body)} 字符</span>
+      </label>`).join('');
+    list.querySelectorAll('[data-spi]').forEach(cb=>{
+      cb.onchange = ()=>{
+        const i = +cb.dataset.spi;
+        if(cb.checked) SP.picked.add(i); else SP.picked.delete(i);
+        syncSpSum();
+      };
+    });
+  }
+  syncSpSum();
+}
+
+function paintSpChecks(){
+  const list = $('#spList'); if(!list) return;
+  list.querySelectorAll('[data-spi]').forEach(cb=>{ cb.checked = SP.picked.has(+cb.dataset.spi); });
+  syncSpSum();
+}
+
+function syncSpSum(){
+  const total = SP.items.length, picked = SP.picked.size;
+  const sum = $('#spSum'); if(sum) sum.textContent = `已选择 ${picked} / ${total} 篇`;
+  const ok = $('#spOk');
+  if(ok){
+    ok.disabled = !picked;
+    ok.innerHTML = ic('split') + `<span>拆分所选 ${picked} 篇</span>`;
+  }
+}
+
+function closeSplit(){
+  const ov = $('#spOv'); if(ov) ov.classList.remove('open');
+  SP.noteId = null; SP.items = []; SP.picked = new Set();
+}
+
+function doSplit(){
+  const n = noteById(SP.noteId || S.active);
+  if(!n) return;
+  const picked = SP.items.filter((_, i)=>SP.picked.has(i));
+  if(!picked.length){ toast('先勾选要拆出去的章节'); return; }
+  const now = Date.now();
+  const made = [];
+  picked.forEach((it, i)=>{
+    const nn = {
+      id: 'n' + (now + i).toString(36) + Math.random().toString(36).slice(2, 5),
+      title: it.title || '无标题',
+      body: it.body,
+      notebookId: SP.nbId || null,
+      tags: (n.tags || []).slice(),
+      trashed: false,
+      createdAt: now + i, updatedAt: now + i
+    };
+    S.notes.unshift(nn);
+    made.push(nn);
+  });
+  /* 原笔记：留下没被选中的章节；勾了「保留前言」时把首标题前的内容也留下 */
+  const rest = [];
+  if(SP.keep && SP.pre.trim()) rest.push(SP.pre.trim());
+  SP.items.forEach((it, i)=>{ if(!SP.picked.has(i)) rest.push(it.raw); });
+  try{ if(typeof histPush === 'function') histPush(); }catch(e){}
+  n.body = rest.join('\n\n').replace(/\n{3,}/g, '\n\n').trim();
+  n.updatedAt = Date.now();
+  const cnt = made.length;
+  closeSplit();
+  renderAll(); save();
+  try{ if(typeof updateTodoBadge === 'function') updateTodoBadge(); }catch(e){}
+  toast(`已拆分为 ${cnt} 篇${SP.nbId ? '' : '（放在未归类）'}`);
+}
+
 function openNoteMenu(anchor){
   const n = noteById(S.active);
   const nb = n && S.notebooks.find(x=>x.id===n.notebookId && !x.deleted);
@@ -17849,6 +18119,7 @@ function openNoteMenu(anchor){
     ['上传图片/文件', '', '', 'paperclip', ()=>pickFiles()],
     ['粘贴…', '插到光标处', '', 'paste', ()=>openPasteDlg(pasteTarget(true))],
     ['创建笔记副本', '', '', 'copy', ()=>duplicateNote()],
+    ['按标题拆分笔记', '', '', 'split', ()=>openSplitNote()],
     ['历史版本', '', '', 'restore', ()=>openHistoryPanel()],
     ['笔记信息', '', '', 'info', ()=>openNoteInfo()],
     '-',

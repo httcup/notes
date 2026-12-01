@@ -244,8 +244,9 @@ a{color:inherit;text-decoration:none}
 }
 .nl-back .nb-ar{font-size:17px;line-height:1;margin-top:-2px}
 .nl-back:hover{background:rgb(var(--hover));color:rgb(var(--ink))}
+/* 桌面：中栏头部不再放「展开工作区」按钮 —— 和左栏顶部那颗折叠按钮功能重复。
+   左栏收起后直接点轨道顶部的展开键即可；手机上仍需要它当抽屉入口（见 max-width:640px） */
 .nl-open{display:none}
-body.shelf-collapsed .nl-open{display:grid}
 .nl-rows{flex:1;overflow-y:auto;overflow-x:hidden;padding:2px 8px 20px;overscroll-behavior:contain}
 .nl-row{
   position:relative;display:block;width:100%;text-align:left;padding:7px 10px 8px;border-radius:8px;
@@ -898,15 +899,18 @@ body.ol-touch .ol-item{padding-top:6px;padding-bottom:6px}
 /* 标题下的 Markdown 工具条：和右上角「+」菜单并存，两个入口都能用。
    长文往下翻时吸在正文区顶部，工具条一直够得着；背景要不透明，否则会透出下面的字 */
 .fmt-bar{
-  display:flex;align-items:flex-start;flex-wrap:nowrap;gap:0;
+  display:flex;align-items:center;flex-wrap:nowrap;gap:0;
   position:sticky;top:0;z-index:7;
   margin:12px 0 0;padding:6px 0 7px;user-select:none;
   background:rgb(var(--surface));
   border-bottom:1px solid transparent;
   transition:border-color .16s,box-shadow .16s;
+  /* 一行到底、不换行：真放不下（窗口特别窄）时横向滑，而不是叠成两三行把正文挤下去 */
+  overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
 }
-/* 排版按钮这一块自己换行；右边的视图切换不参与换行，始终和工具栏第一行齐平 */
-.fmt-main{display:flex;align-items:center;flex-wrap:wrap;gap:0;flex:1 1 auto;min-width:0}
+.fmt-bar::-webkit-scrollbar{display:none}
+/* 排版按钮这一块不换行，和右边的视图切换一起从左往右连着排 */
+.fmt-main{display:flex;align-items:center;flex-wrap:nowrap;gap:0;flex:0 0 auto;min-width:0}
 .fmt-bar.stuck{border-bottom-color:rgb(var(--line));box-shadow:0 8px 14px -12px rgb(16 24 32 / .45)}
 /* 手机上被「钉」到标签栏下面：不参与滚动，所以不用 sticky，自己一条底边线 */
 .fmt-bar.fmt-docked{
@@ -921,21 +925,24 @@ body.ol-touch .ol-item{padding-top:6px;padding-bottom:6px}
 .fmt-bar button[data-fmt="ai"]:hover{background:rgb(var(--ivy-soft));color:rgb(var(--ivy-ink))}
 .fmt-bar button[data-fmt="ai"] svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .fmt-bar button{
-  height:26px;min-width:23px;padding:0 5px;border-radius:6px;font-size:12px;color:rgb(var(--muted));
+  height:26px;min-width:22px;padding:0 4px;border-radius:6px;font-size:12px;color:rgb(var(--muted));
   transition:background .14s,color .14s,transform .1s;
 }
 .fmt-bar button:hover{background:rgb(var(--hover));color:rgb(var(--ink))}
 .fmt-bar button:active{transform:scale(.95)}
 .fmt-bar button b,.fmt-bar button i,.fmt-bar button s{font-size:13px;font-weight:700}
 .fmt-bar button i{font-style:italic;font-family:var(--font-serif)}
-.fmt-sep{width:1px;height:12px;background:rgb(var(--line));margin:0 4px;flex:0 0 auto}
+.fmt-sep{width:1px;height:12px;background:rgb(var(--line));margin:0 3px;flex:0 0 auto}
 /* 工具条最右端：实时预览 / Markdown / 双栏 / 大纲 / 思维导图（原来在「更多」菜单里）。
    不参与左侧按钮的换行，永远和工具栏第一行齐平 */
-.fmt-view{margin-left:8px;flex:0 0 auto;gap:2px;padding-top:1px}
+/* 紧接在排版按钮后面，不再 margin-left:auto 顶到最右（那样中间会空出一大块） */
+.fmt-view{margin-left:6px;flex:0 0 auto;gap:2px;padding-top:0}
 .fmt-view button{
-  display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;
-  border-radius:6px;font-size:11.5px;color:rgb(var(--ink-2));white-space:nowrap;
+  display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 7px;
+  border-radius:6px;font-size:11px;color:rgb(var(--ink-2));white-space:nowrap;
 }
+/* 桌面也只留图标：5 个按钮带文字要多占 250px，一排就放不下了（名称看 hover 提示） */
+.fmt-view button span{display:none}
 .fmt-view button svg{width:13px;height:13px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .fmt-view button.on{background:rgb(var(--ivy-soft));color:rgb(var(--ivy-ink))}
 .fmt-view button.on:hover{background:rgb(var(--ivy-soft));color:rgb(var(--ivy-ink))}
@@ -947,9 +954,8 @@ body.ol-touch .ol-item{padding-top:6px;padding-bottom:6px}
   .fmt-bar button,.fmt-bar .fmt-sep{flex:0 0 auto}
   .fmt-main{flex:0 0 auto;flex-wrap:nowrap}
   /* 手机上空间紧：视图切换只留图标，文字交给 title 提示 */
-  .fmt-view{margin-left:0;padding-top:0}
+  .fmt-view{margin-left:4px;padding-top:0}
   .fmt-view button{padding:0 6px}
-  .fmt-view button span{display:none}
 }
 
 /* ---- 斜杠插入菜单（正文里输入 /） ---- */
@@ -4185,7 +4191,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '2.88', at: '2026-12-01 10:35' };
+window.IVY_BUILD = { id: '2.90', at: '2026-12-01 10:35' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches
@@ -4863,6 +4869,18 @@ function syncListCollapse(){
   b.title = label;
   b.setAttribute('aria-label', label);
 }
+/* 全屏（中栏收起）状态下，从左栏一级菜单点进日程 / 标签 / 回收站 / 笔记本：
+   先把中栏那层列表放出来，不然点了图标页面还是空的，看着像没反应。
+   返回 true 表示「刚才确实在全屏、这次放出来了」 */
+function exitListFullscreen(){
+  if(!S.listCollapsed) return false;
+  S.listCollapsed = false;
+  SHELF_AUTO = false;            // 不是全屏按钮收的，别顺手把左栏也展开
+  try{ syncListCollapse(); }catch(e){}
+  try{ syncHomeFloat(); }catch(e){}
+  try{ save(); }catch(e){}
+  return true;
+}
 /* 中栏头部那颗按钮：日历页是「+ 新建日程」，其它页是「新建笔记」。
    视图切换时 renderShelf() 会再调一次，否则切过去图标还是旧的那个 */
 function syncNlNew(){
@@ -5100,6 +5118,7 @@ function nbReorder(id, dir){
 
 /* ============ 中栏：笔记列表（侧栏只放工作区，笔记在这里列） ============ */
 function setScope(sc){
+  exitListFullscreen();            // 全屏时点笔记本 / 标签：先把中栏放出来
   if(sc && sc.indexOf('nb:') === 0 && nbLocked(sc.slice(3))){
     LK_PENDING_SCOPE = sc;
     openLockDlg('unlock', sc.slice(3));
@@ -5130,6 +5149,7 @@ function goAllNotes(){
 }
 /* 打开「标签」：中栏列出所有标签（和笔记本 / 日程同一个位置），点某个标签才筛笔记 */
 function openTagList(){
+  exitListFullscreen();
   S.scope = 'tags';
   S.listQuery = '';
   trashView = false;
@@ -5152,6 +5172,7 @@ function dropTrashedActive(){
 /* 打开「日程」：不再是整屏的独立视图，而是把中栏换成待办列表（和笔记本 / 标签同一个位置），
    点其中一条才在右边打开那篇笔记。scope='todo' 就是「中栏正在显示日程」这个状态。 */
 function openTodoList(){
+  exitListFullscreen();
   S.scope = 'todo';
   S.listQuery = '';
   trashView = false;
@@ -5869,7 +5890,11 @@ function bindShelf(){
     if(a==='toggle-tag-pills'){ S.tagPillsClosed = !S.tagPillsClosed; renderShelf(); save(); }
     if(a==='scope-all'){
       // 左栏收成图标轨道时看不到笔记本树：这颗图标改成「挑笔记本」，直接把列表弹出来
-      if(!S.shelfOpen && window.innerWidth > 900){ openNbSwitcher(b); return; }
+      if(!S.shelfOpen && window.innerWidth > 900){
+        // 全屏（中栏收着）：直接列出全部笔记，比再叠一层菜单顺手
+        if(exitListFullscreen()){ goAllNotes(); return; }
+        openNbSwitcher(b); return;
+      }
       // 已经在「全部笔记」里时，点标题本来什么都不会变（等于死点），
       // 这里就顺势当成折叠开关；窄屏还是老实回全部笔记，别打乱手机的返回路径
       const already = (S.scope||'all')==='all' && !S.listQuery && !trashView && S.view==='notes';
@@ -7864,6 +7889,7 @@ let trashView = false;
 function openTrashView(){
   // 回收站现在和「全部笔记」一样：中栏列出被删的笔记，右边预览。
   // 所以不再需要把主区顶到前面（m-read），只要把中栏切成回收站列表
+  exitListFullscreen();
   trashView = true; S.listQuery = ''; S.view = 'notes'; S.active = null; S.scope = 'all';
   if(window.innerWidth <= 640){
     document.body.classList.remove('m-read');
@@ -8614,7 +8640,17 @@ const VIEW_SWITCH = [
 function renderFmtBar(){
   const bar = document.getElementById('fmtBar');
   if(!bar) return;
-  // 每组包一层 .fmt-g：换行只在组之间发生，不会把「代码 / 表格」这种拆到两行去
+  /* 窗口偏窄时这一排会超出去：滚动条藏起来了，鼠标滚轮竖向也不会横滑，
+     所以把竖向滚动转成横向，用户拿滚轮就能把右端的视图切换拨出来 */
+  if(!bar.dataset.wheel){
+    bar.dataset.wheel = '1';
+    bar.addEventListener('wheel', e=>{
+      if(bar.scrollWidth <= bar.clientWidth + 1) return;
+      if(Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      bar.scrollLeft += e.deltaY;
+      e.preventDefault();
+    }, {passive:false});
+  }
   const mode = curMode();
   const olOn = document.body.classList.contains('ol-open');
   // 排版按钮装进 .fmt-main（自己可以换行），视图切换单独一块固定在右侧同一行，
@@ -16153,6 +16189,7 @@ function renderGraph(){
    切回来按原样恢复，别把正在读的笔记换成列表 */
 let M_READ_BACK = false;
 function switchView(v){
+  if(v !== 'notes') exitListFullscreen();   // 全屏时点日程 / 媒体库：把中栏放出来
   // 日程不再是独立视图：它就是「中栏显示待办列表」的笔记视图
   if(v === 'todo'){ openTodoList(); return; }
   if(v === 'notes' && ['todo','tags'].includes(S.scope || 'all')) S.scope = 'all';   // 从日程 / 标签列表切回笔记

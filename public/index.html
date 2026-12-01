@@ -1177,6 +1177,88 @@ body.ol-touch .ol-item{padding-top:6px;padding-bottom:6px}
   .sp-dlg{padding:17px 16px 14px}
   .sp-list{max-height:34vh}
 }
+/* ---- 扩展中心 ---- */
+.ext-hero{
+  display:flex;align-items:center;gap:12px;padding:14px 15px;margin-bottom:16px;
+  border-radius:13px;background:rgb(var(--ivy)/.06);border:.5px solid rgb(var(--ivy)/.16);
+}
+.ext-hero .eh-ico{width:38px;height:38px;border-radius:11px;flex:0 0 auto;display:grid;place-items:center;
+  background:rgb(var(--ivy)/.13);color:rgb(var(--ivy))}
+.ext-hero .eh-ico svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ext-hero .eh-tx{flex:1;min-width:0}
+.ext-hero b{display:block;font-size:13px;font-weight:600;color:rgb(var(--ink))}
+.ext-hero span{display:block;font-size:11.5px;line-height:1.6;color:rgb(var(--muted));margin-top:3px}
+.ext-hero .eh-btn{flex:0 0 auto;height:32px;padding:0 13px;border-radius:9px;background:rgb(var(--ivy));color:#fff;
+  font-size:12.5px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.ext-hero .eh-btn:hover{filter:brightness(1.05)}
+.ext-hero .eh-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ext-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-bottom:18px}
+.ext-card{
+  display:flex;gap:11px;padding:13px;border-radius:13px;background:rgb(var(--surface));
+  border:.5px solid rgb(var(--line));transition:border-color .15s,box-shadow .15s;
+}
+.ext-card:hover{border-color:rgb(var(--ivy)/.35);box-shadow:0 3px 10px -6px rgb(16 24 32/.3)}
+.ext-card.off{opacity:.62}
+.ext-ico{width:34px;height:34px;border-radius:10px;flex:0 0 auto;display:grid;place-items:center;
+  background:rgb(var(--sunken));color:rgb(var(--ink-2))}
+.ext-ico svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ext-main{flex:1;min-width:0}
+.ext-name{display:flex;align-items:center;gap:6px;font-size:12.8px;font-weight:600;color:rgb(var(--ink));
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ext-badge{font-size:9.5px;font-weight:500;color:rgb(var(--muted));background:rgb(var(--sunken));
+  border-radius:5px;padding:1px 5px;flex:0 0 auto}
+.ext-desc{margin-top:4px;font-size:11px;line-height:1.55;color:rgb(var(--muted));
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:34px}
+.ext-foot{display:flex;align-items:center;gap:8px;margin-top:8px}
+.ext-tag{font-size:10px;padding:1px 6px;border-radius:5px;background:rgb(var(--ivy-soft));color:rgb(var(--ivy-ink))}
+.ext-tag.off{background:rgb(var(--sunken));color:rgb(var(--faint))}
+.ext-act{margin-left:auto;display:flex;gap:2px}
+.ext-act button{font-size:11px;color:rgb(var(--muted));padding:2px 6px;border-radius:5px}
+.ext-act button:hover{background:rgb(var(--hover));color:rgb(var(--ink))}
+.ext-act button.danger:hover{background:rgb(var(--danger)/.1);color:rgb(var(--danger))}
+.ext-empty{padding:26px 12px;text-align:center;font-size:12px;line-height:1.7;color:rgb(var(--muted));grid-column:1/-1}
+.ext-sw{flex:0 0 auto;display:grid;place-items:center;padding-left:2px}
+.ext-sw input{
+  appearance:none;-webkit-appearance:none;width:34px;height:20px;border-radius:11px;margin:0;
+  background:rgb(var(--line));position:relative;cursor:pointer;transition:background .16s;outline:none;
+}
+.ext-sw input:checked{background:rgb(var(--ivy))}
+.ext-sw input::after{
+  content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 2px rgb(0 0 0/.22);transition:transform .16s;
+}
+.ext-sw input:checked::after{transform:translateX(14px)}
+/* 安装 / 查看代码的弹窗：要压在设置页（z-index:150）上面 */
+#extOv{z-index:160}
+.ext-dlg{width:min(560px,100%)}
+.ext-fld{margin-bottom:12px}
+.ext-fld input[type="text"],.ext-fld textarea{
+  width:100%;border-radius:10px;border:1px solid rgb(var(--line));background:rgb(var(--surface));
+  padding:9px 11px;font:inherit;font-size:12.5px;color:rgb(var(--ink));outline:none;
+  transition:border-color .15s,box-shadow .15s;
+}
+.ext-fld input[type="text"]{height:38px;padding:0 11px}
+.ext-fld textarea{min-height:190px;resize:vertical;line-height:1.6;
+  font-family:var(--font-mono);font-size:11.5px;white-space:pre;overflow:auto}
+.ext-fld input:focus,.ext-fld textarea:focus{border-color:rgb(var(--ivy)/.6);box-shadow:0 0 0 3px rgb(var(--ivy)/.1)}
+.ext-pick{display:flex;align-items:center;gap:8px;font-size:11.5px;color:rgb(var(--muted));margin-bottom:10px}
+.ext-pick label{height:30px;padding:0 11px;border-radius:8px;background:rgb(var(--sunken));color:rgb(var(--ink-2));
+  display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-size:11.5px;
+  white-space:nowrap;flex:0 0 auto}
+.ext-pick label svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ext-pick span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ext-pick label:hover{background:rgb(var(--hover))}
+.ext-pick input[type="file"]{display:none}
+.ext-pick button{height:30px;padding:0 10px;border-radius:8px;font-size:11.5px;color:rgb(var(--ivy));
+  background:rgb(var(--ivy)/.08);white-space:nowrap;flex:0 0 auto}
+.ext-pick button:hover{background:rgb(var(--ivy)/.14)}
+.ext-hint{font-size:11px;line-height:1.65;color:rgb(var(--muted));margin:0 0 12px;
+  padding:9px 11px;border-radius:9px;background:rgb(var(--sunken))}
+.ext-hint code{font-family:var(--font-mono);font-size:10.5px;background:rgb(var(--ink)/.06);padding:1px 4px;border-radius:4px}
+@media (max-width:560px){
+  .ext-grid{grid-template-columns:1fr}
+  .ext-hero{flex-wrap:wrap}
+}
 .nb-btn.go svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .nb-dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto;opacity:.9}
 /* 删除确认模式：隐藏输入相关区块，只留预览 + 危险按钮 */
@@ -4206,6 +4288,7 @@ const ICONS = {
   x:'<path d="M6 6l12 12M18 6L6 18"/>',
   undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   split:'<circle cx="6" cy="6" r="2.4"/><circle cx="6" cy="18" r="2.4"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
+  puzzle:'<path d="M10 4.4a2.1 2.1 0 0 1 4 0V6h2.6a1.6 1.6 0 0 1 1.6 1.6V10h1.2a2.1 2.1 0 1 1 0 4h-1.2v2.4a1.6 1.6 0 0 1-1.6 1.6H14v1.2a2.1 2.1 0 1 1-4 0V18H7.6A1.6 1.6 0 0 1 6 16.4V14H4.8a2.1 2.1 0 1 1 0-4H6V7.6A1.6 1.6 0 0 1 7.6 6H10z"/>',
   redo:'<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
   pencil:'<path d="M4 20h4L20 8a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 6.5 17.5 9.5"/>',
   eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12"/><circle cx="12" cy="12" r="3"/>',
@@ -4273,7 +4356,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '2.93', at: '2026-12-01 11:20' };
+window.IVY_BUILD = { id: '2.94', at: '2026-12-01 11:35' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches
@@ -18122,6 +18205,12 @@ function openNoteMenu(anchor){
     ['按标题拆分笔记', '', '', 'split', ()=>openSplitNote()],
     ['历史版本', '', '', 'restore', ()=>openHistoryPanel()],
     ['笔记信息', '', '', 'info', ()=>openNoteInfo()],
+    /* 扩展注册的命令：装了什么就在这儿多几项 */
+    ...(EXT_CMDS.length ? [['-']] : []),
+    ...EXT_CMDS.map(c=>[c.name, '', '', 'puzzle', ()=>{
+      try{ c.fn(); }catch(e){ toast('扩展出错：' + ((e && e.message) || e)); }
+    }]),
+    ['扩展中心…', EXT_CMDS.length ? '' : '安装插件', '', 'puzzle', ()=>openExtCenter()],
     '-',
     /* 五、危险操作 */
     ['移到回收站', '', 'danger', 'trash', ()=>toggleTrash(S.active)]
@@ -18229,7 +18318,15 @@ function renderPalette(q){
     {t:'打开关系图', h:'', icon:'graph', f:()=>{ closePalette(); switchView('graph'); }},
     {t:'导入 Markdown', h:'', icon:'upload', f:()=>{ closePalette(); importMd(); }},
     {t:'导出当前笔记', h:'', icon:'download', f:()=>{ closePalette(); exportMd(); }},
-    {t:'收起 / 展开书架', h:'⌘\\', icon:'panelLeft', f:()=>{ closePalette(); toggleShelf(); }}
+    {t:'收起 / 展开书架', h:'⌘\\', icon:'panelLeft', f:()=>{ closePalette(); toggleShelf(); }},
+    {t:'打开扩展中心', h:'', icon:'puzzle', f:()=>{ closePalette(); openExtCenter(); }},
+    /* 扩展注册的命令也进命令面板，⌘K 里能直接搜到 */
+    ...(()=>{ try{
+      return EXT_CMDS.map(c=>({ t:c.name, h:'扩展', icon:'puzzle', f:()=>{
+        closePalette();
+        try{ c.fn(); }catch(e){ toast('扩展出错：' + ((e && e.message) || e)); }
+      }}));
+    }catch(e){ return []; } })()
   ].filter(c=>!query || c.t.toLowerCase().includes(query));
   const notes = liveNotes().filter(n=>!query || (n.title||'无标题').toLowerCase().includes(query) || n.body.toLowerCase().includes(query)).slice(0,8);
 
@@ -19387,6 +19484,7 @@ const SET_TABS = [
   ['share', '分享管理', 'share', '数据与共享'],
   ['help', '使用说明', 'help', '其他'],
   ['client', '客户端下载', 'globe', '其他'],
+  ['ext', '扩展中心', 'puzzle', '其他'],
   ['ai', 'AI 接口设置', 'spark', '其他'],
   ['about', '关于', 'info', '其他']
 ];
@@ -19492,6 +19590,384 @@ function paintSettings(keepScroll){
   pane.scrollTop = (keepScroll || prevTab === SET_TAB) ? prevScroll : 0;
   _setPaintedTab = SET_TAB;
 }
+/* ==================== 扩展中心（插件） ==================== */
+/* 一个扩展就是一段 JavaScript。启用时用 new Function 执行，拿到 api 对象：
+     api.toast(msg)
+     api.note.current() / list() / open(id) / update({title,body}) / create({title,body})
+     api.command('名称', fn)      注册一条命令，出现在「更多」菜单
+     api.storage.get(k, d) / set(k, v)     每个扩展独立的本地存储
+   提醒：扩展和应用同源运行，能力等同于应用本身，只装自己信得过的代码。 */
+const EXT_MAX = 60000;                 // 单个扩展代码上限（字符）
+const EXT_RUN = {};                    // id -> { cmds }  正在运行的扩展
+let EXT_CMDS = [];                     // 已注册的命令 [{extId,name,fn}]
+let EXT_EDIT = null;                   // 安装弹窗当前编辑的扩展（null = 新装）
+
+function extList(){ if(!Array.isArray(S.exts)) S.exts = []; return S.exts; }
+function extById(id){ return extList().find(x=>x && x.id === id) || null; }
+function extRunning(id){ return !!EXT_RUN[id]; }
+
+function extUnregister(id){
+  EXT_CMDS = EXT_CMDS.filter(c=>c.extId !== id);
+  delete EXT_RUN[id];
+}
+
+function makeExtApi(ext, cmds){
+  const ns = 'ext:' + ext.id + ':';
+  return {
+    version: '1',
+    id: ext.id,
+    name: ext.name,
+    toast: (m)=>toast(String(m == null ? '' : m)),
+    note: {
+      current: ()=>{
+        const n = noteById(S.active);
+        return n ? { id:n.id, title:n.title || '', body:n.body || '',
+                     notebookId:n.notebookId || null, tags:(n.tags || []).slice() } : null;
+      },
+      list: ()=>(S.notes || []).filter(n=>n && !n.trashed && !n.deleted)
+        .map(n=>({ id:n.id, title:n.title || '', notebookId:n.notebookId || null })),
+      open: (id)=>{
+        if(!id || !noteById(id)) return false;
+        S.active = id;
+        if(!S.tabs.includes(id)) S.tabs.push(id);
+        renderAll(); save(); return true;
+      },
+      update: (patch)=>{
+        const n = noteById(S.active);
+        if(!n || !patch) return false;
+        if(typeof patch.title === 'string') n.title = patch.title;
+        if(typeof patch.body === 'string') n.body = patch.body;
+        n.updatedAt = Date.now();
+        renderAll(); save(); return true;
+      },
+      create: (o)=>{
+        o = o || {};
+        const now = Date.now();
+        const nn = { id:'n' + now.toString(36) + Math.random().toString(36).slice(2, 5),
+                     title:o.title || '无标题', body:o.body || '',
+                     notebookId:o.notebookId || null, tags:[], trashed:false,
+                     createdAt:now, updatedAt:now };
+        S.notes.unshift(nn);
+        S.active = nn.id;
+        if(!S.tabs.includes(nn.id)) S.tabs.push(nn.id);
+        renderAll(); save(); return nn.id;
+      }
+    },
+    command: (name, fn)=>{
+      if(typeof name !== 'string' || !name.trim() || typeof fn !== 'function') return;
+      cmds.push({ name:name.trim().slice(0, 20), fn });
+    },
+    storage: {
+      get: (k, d)=>{ try{ const v = localStorage.getItem(ns + k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
+      set: (k, v)=>{ try{ localStorage.setItem(ns + k, JSON.stringify(v)); }catch(e){} }
+    }
+  };
+}
+
+function extStart(ext){
+  if(!ext || extRunning(ext.id)) return;
+  const cmds = [];
+  try{
+    const fn = new Function('api', '"use strict";\n' + String(ext.code || '')
+      + '\n//# sourceURL=ext-' + ext.id + '.js');
+    fn(makeExtApi(ext, cmds));
+  }catch(e){
+    console.error('[扩展] ' + ext.name, e);
+    toast('扩展「' + ext.name + '」启动失败：' + (e && e.message ? e.message : e));
+    ext.enabled = false; save();
+    return;
+  }
+  EXT_RUN[ext.id] = { cmds };
+  cmds.forEach(c=>EXT_CMDS.push({ extId:ext.id, name:c.name, fn:c.fn }));
+}
+
+function extToggle(ext, on){
+  if(!ext) return;
+  ext.enabled = !!on;
+  if(ext.enabled) extStart(ext); else extUnregister(ext.id);
+  save();
+  try{ paintSettings(true); }catch(e){}
+  toast((ext.enabled ? '已启用「' : '已停用「') + ext.name + '」');
+}
+
+function extInstall(o){
+  const name = String((o && o.name) || '').trim().slice(0, 24);
+  const code = String((o && o.code) || '');
+  if(!name){ toast('先给扩展起个名字'); return null; }
+  if(!code.trim()){ toast('插件代码是空的'); return null; }
+  if(code.length > EXT_MAX){ toast('代码太长了（上限 6 万字）'); return null; }
+  const now = Date.now();
+  const same = extList().find(x=>x && x.name === name);
+  let ext;
+  if(same){
+    extUnregister(same.id);
+    same.code = code;
+    same.desc = String((o && o.desc) || '').trim().slice(0, 90);
+    same.icon = (o && o.icon) || same.icon || 'puzzle';
+    same.enabled = true;
+    same.at = now;
+    ext = same;
+  }else{
+    ext = { id:'ext' + now.toString(36) + Math.random().toString(36).slice(2, 5),
+            name, desc:String((o && o.desc) || '').trim().slice(0, 90),
+            icon:(o && o.icon) || 'puzzle', code, enabled:true, at:now };
+    extList().push(ext);
+  }
+  extStart(ext);
+  save();
+  return ext;
+}
+
+function extRemove(id){
+  const i = extList().findIndex(x=>x && x.id === id);
+  if(i < 0) return;
+  extUnregister(id);
+  extList().splice(i, 1);
+  save();
+}
+
+/* ---------- 内置推荐（只给出清单，装不装由用户决定） ---------- */
+const EXT_BUILTIN = [
+  {
+    key:'wc', name:'字数统计', icon:'file', desc:'统计当前笔记的字数、段落数与预计阅读时间。',
+    code:[
+      "api.command('字数统计', () => {",
+      "  const n = api.note.current();",
+      "  if(!n) return api.toast('先打开一篇笔记');",
+      "  const plain = String(n.body || '').replace(/[#>*_`~\\-\\[\\]()!]/g, ' ');",
+      "  const chars = plain.replace(/\\s/g, '').length;",
+      "  const lines = String(n.body || '').split('\\n').filter(l => l.trim()).length;",
+      "  const min = Math.max(1, Math.round(chars / 400));",
+      "  api.toast('字数 ' + chars + ' · 段落 ' + lines + ' · 约 ' + min + ' 分钟读完');",
+      "});"
+    ].join('\n')
+  },
+  {
+    key:'roam', name:'随机漫游', icon:'graph', desc:'随手翻到一篇旧笔记，帮你想起点什么。',
+    code:[
+      "api.command('随机漫游', () => {",
+      "  const cur = api.note.current();",
+      "  const list = api.note.list().filter(x => !cur || x.id !== cur.id);",
+      "  if(!list.length) return api.toast('只有一篇笔记，没得漫游');",
+      "  const pick = list[Math.floor(Math.random() * list.length)];",
+      "  api.note.open(pick.id);",
+      "  api.toast('翻到了：' + (pick.title || '无标题'));",
+      "});"
+    ].join('\n')
+  },
+  {
+    key:'quote', name:'末尾加一句', icon:'spark', desc:'在正文末尾追加一条引言（自带几句，可改代码）。',
+    code:[
+      "const LINES = [",
+      "  '慢就是快，少就是多。',",
+      "  '先完成，再完美。',",
+      "  '把想法写下来，它才真的存在。',",
+      "  '每天进步一点点，一年就是三十七倍。'",
+      "];",
+      "api.command('末尾加一句', () => {",
+      "  const n = api.note.current();",
+      "  if(!n) return api.toast('先打开一篇笔记');",
+      "  const line = LINES[Math.floor(Math.random() * LINES.length)];",
+      "  api.note.update({ body: String(n.body || '').replace(/\\s+$/, '') + '\\n\\n> ' + line });",
+      "  api.toast('加好了');",
+      "});"
+    ].join('\n')
+  }
+];
+
+/* ---------- 设置页：扩展中心 ---------- */
+function extCardHtml(x){
+  const on = !!x.enabled;
+  return `<div class="ext-card${on ? '' : ' off'}" data-ext="${x.id}">
+    <div class="ext-ico">${ic(x.icon || 'puzzle')}</div>
+    <div class="ext-main">
+      <div class="ext-name">${esc(x.name)}<span class="ext-badge">本地安装</span></div>
+      <div class="ext-desc">${esc(x.desc || '没有填写说明')}</div>
+      <div class="ext-foot">
+        <span class="ext-tag${on ? '' : ' off'}">${on ? '已启用' : '已停用'}</span>
+        <span class="ext-act">
+          <button type="button" data-ext-code="${x.id}">代码</button>
+          <button type="button" class="danger" data-ext-del="${x.id}">卸载</button>
+        </span>
+      </div>
+    </div>
+    <label class="ext-sw" title="${on ? '停用' : '启用'}"><input type="checkbox" data-ext-sw="${x.id}"${on ? ' checked' : ''}></label>
+  </div>`;
+}
+function extRecCardHtml(b){
+  return `<div class="ext-card">
+    <div class="ext-ico">${ic(b.icon || 'puzzle')}</div>
+    <div class="ext-main">
+      <div class="ext-name">${esc(b.name)}<span class="ext-badge">推荐</span></div>
+      <div class="ext-desc">${esc(b.desc)}</div>
+      <div class="ext-foot"><button type="button" class="ext-tag" data-ext-inst="${b.key}">安装</button></div>
+    </div>
+  </div>`;
+}
+function setExtHtml(){
+  const list = extList();
+  const onN = list.filter(x=>x && x.enabled).length;
+  const cards = list.map(extCardHtml).join('');
+  const rec = EXT_BUILTIN.filter(b=>!list.some(x=>x && x.name === b.name)).map(extRecCardHtml).join('');
+  return `<div class="ext-hero">
+    <div class="eh-ico">${ic('puzzle')}</div>
+    <div class="eh-tx"><b>扩展中心</b>
+      <span>已安装 ${list.length} 个 · 启用 ${onN} 个。扩展是一段 JavaScript，启用后命令会出现在笔记右上角「⋯」菜单里。</span></div>
+    <button type="button" class="eh-btn" id="extAdd">${ic('plus')}安装扩展</button>
+  </div>
+  <div class="set-sec">已安装</div>
+  <div class="ext-grid">${cards || `<div class="ext-empty">还没有安装扩展。<br>点右上角「安装扩展」粘贴一段 JS，或先装下面的推荐。</div>`}</div>
+  ${rec ? `<div class="set-sec">推荐</div><div class="ext-grid">${rec}</div>` : ''}`;
+}
+function bindExtPane(){
+  const pane = $('#setPane'); if(!pane) return;
+  const add = $('#extAdd');
+  if(add) add.onclick = ()=>openExtInstall(null);
+  pane.querySelectorAll('[data-ext-sw]').forEach(sw=>{
+    sw.onchange = ()=>{ const ex = extById(sw.dataset.extSw); if(ex) extToggle(ex, sw.checked); };
+  });
+  pane.querySelectorAll('[data-ext-del]').forEach(b=>{
+    b.onclick = ()=>{
+      const ex = extById(b.dataset.extDel); if(!ex) return;
+      if(!confirm('卸载「' + ex.name + '」？它的代码会一起删掉。')) return;
+      extRemove(ex.id);
+      try{ paintSettings(true); }catch(e){}
+      toast('已卸载');
+    };
+  });
+  pane.querySelectorAll('[data-ext-code]').forEach(b=>{
+    b.onclick = ()=>{ const ex = extById(b.dataset.extCode); if(ex) openExtInstall(ex); };
+  });
+  pane.querySelectorAll('[data-ext-inst]').forEach(b=>{
+    b.onclick = ()=>{
+      const rec = EXT_BUILTIN.find(x=>x.key === b.dataset.extInst);
+      if(!rec) return;
+      extInstall(rec);
+      try{ paintSettings(true); }catch(e){}
+      toast('已安装「' + rec.name + '」');
+    };
+  });
+}
+
+/* ---------- 安装 / 编辑弹窗 ---------- */
+function closeExtInstall(){
+  const ov = $('#extOv'); if(ov) ov.classList.remove('open');
+  EXT_EDIT = null;
+}
+function openExtInstall(ext){
+  let ov = $('#extOv');
+  if(!ov){
+    ov = document.createElement('div');
+    ov.className = 'nb-ov'; ov.id = 'extOv';
+    ov.innerHTML = `<div class="nb-dlg ext-dlg" role="dialog" aria-modal="true" aria-labelledby="extTitle">
+      <div class="nb-top">
+        <div class="nb-ico">${ic('puzzle')}</div>
+        <div class="nb-tt"><h3 id="extTitle">安装扩展</h3>
+          <p>粘贴一段 JavaScript，或者选一个本地 .js 文件。</p></div>
+        <button class="nb-x" id="extX" aria-label="关闭">×</button>
+      </div>
+      <div class="ext-fld"><label class="nb-lbl" for="extName">名称</label>
+        <input type="text" id="extName" maxlength="24" placeholder="比如：字数统计" spellcheck="false"></div>
+      <div class="ext-fld"><label class="nb-lbl" for="extDesc">说明（可选）</label>
+        <input type="text" id="extDesc" maxlength="90" placeholder="一句话说清它做什么"></div>
+      <div class="ext-pick">
+        <label>${ic('file')}选择 .js 文件<input type="file" id="extFile" accept=".js,.txt,text/javascript"></label>
+        <button type="button" id="extTpl">插入示例</button>
+        <span id="extFileName">未选择文件</span>
+      </div>
+      <p class="ext-hint">可用接口：<code>api.note.current()</code> <code>api.note.update({body})</code>
+        <code>api.command('名称', fn)</code> <code>api.toast('提示')</code> <code>api.storage.get/set</code></p>
+      <div class="ext-fld"><label class="nb-lbl" for="extCode">代码</label>
+        <textarea id="extCode" spellcheck="false" placeholder="api.command('字数统计', () => { ... });"></textarea></div>
+      <div class="nb-foot">
+        <span class="nb-tip">扩展与应用同源运行，只装你信得过的代码</span>
+        <button class="nb-btn ghost" id="extCancel">取消</button>
+        <button class="nb-btn go" id="extOk">安装并启用</button>
+      </div>
+    </div>`;
+    document.body.appendChild(ov);
+    ov.addEventListener('mousedown', e=>{ if(e.target === ov) closeExtInstall(); });
+    ov.querySelector('#extX').onclick = closeExtInstall;
+    ov.querySelector('#extCancel').onclick = closeExtInstall;
+    ov.querySelector('#extOk').onclick = submitExtInstall;
+    ov.querySelector('#extTpl').onclick = ()=>{
+      const ta = ov.querySelector('#extCode');
+      if(ta.value.trim() && !confirm('会覆盖现在的代码，继续？')) return;
+      ta.value = [
+        "// 一个最小可用的扩展：注册一条命令，出现在「⋯」菜单和 ⌘K 里",
+        "api.command('打个招呼', () => {",
+        "  const n = api.note.current();",
+        "  if(!n) return api.toast('先打开一篇笔记');",
+        "  api.toast('《' + (n.title || '无标题') + '》共 ' + String(n.body || '').length + ' 个字符');",
+        "});"
+      ].join('\n');
+      if(!ov.querySelector('#extName').value.trim()) ov.querySelector('#extName').value = '我的扩展';
+    };
+    ov.querySelector('#extFile').onchange = e=>{
+      const f = e.target.files && e.target.files[0];
+      if(!f) return;
+      const r = new FileReader();
+      r.onload = ()=>{
+        ov.querySelector('#extCode').value = String(r.result || '');
+        ov.querySelector('#extFileName').textContent = f.name;
+        const nm = ov.querySelector('#extName');
+        if(!nm.value.trim()) nm.value = f.name.replace(/\.(js|txt)$/i, '').slice(0, 24);
+      };
+      r.readAsText(f);
+    };
+    document.addEventListener('keydown', e=>{
+      if(!ov.classList.contains('open') || e.isComposing || e.keyCode === 229) return;
+      if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); closeExtInstall(); }
+    }, true);
+  }
+  EXT_EDIT = ext || null;
+  ov.querySelector('#extTitle').textContent = ext ? '查看 / 编辑扩展' : '安装扩展';
+  ov.querySelector('#extName').value = ext ? ext.name : '';
+  ov.querySelector('#extDesc').value = ext ? (ext.desc || '') : '';
+  ov.querySelector('#extCode').value = ext ? (ext.code || '') : '';
+  ov.querySelector('#extFileName').textContent = '未选择文件';
+  ov.querySelector('#extOk').textContent = ext ? '保存并重新启用' : '安装并启用';
+  ov.classList.add('open');
+  if(!ext) setTimeout(()=>{ try{ ov.querySelector('#extName').focus(); }catch(e){} }, 60);
+}
+function submitExtInstall(){
+  const ov = $('#extOv'); if(!ov) return;
+  const name = (ov.querySelector('#extName').value || '').trim();
+  const code = ov.querySelector('#extCode').value || '';
+  const desc = ov.querySelector('#extDesc').value || '';
+  if(!name){ toast('先给扩展起个名字'); return; }
+  if(!code.trim()){ toast('代码还是空的'); return; }
+  const old = EXT_EDIT;
+  const made = extInstall({ name, desc, code });
+  if(!made) return;
+  closeExtInstall();
+  try{ paintSettings(true); }catch(e){}
+  toast(old ? '已保存并重新启用' : '已安装「' + name + '」');
+}
+
+/* 打开扩展中心（设置里那一页） */
+function openExtCenter(){
+  try{ SET_TAB = 'ext'; }catch(e){}
+  openSettings('ext');
+}
+
+/* 启动时把已启用的扩展跑起来。
+   注意 S 是脚本里的 let（不挂 window），只能用 S 本身判断；
+   而且要持续对齐几秒：localStorage 先到位、IndexedDB 可能晚一点把它覆盖成更新的数据 */
+(function extBoot(){
+  let tries = 0;
+  const tick = ()=>{
+    tries++;
+    try{
+      if(typeof S !== 'undefined' && S && Array.isArray(S.notes)){
+        extList().filter(x=>x && x.enabled && !extRunning(x.id)).forEach(extStart);
+      }
+    }catch(e){}
+    if(tries < 30) setTimeout(tick, 400);
+  };
+  setTimeout(tick, 400);
+})();
+
 function setPaneHtml(tab){
   if(tab === 'account') return setAccountHtml() + '<div class="set-sec">数据</div>' + setDataHtml();
   if(tab === 'appearance') return setAppearanceHtml();
@@ -19501,6 +19977,7 @@ function setPaneHtml(tab){
   if(tab === 'share') return setShareHtml();
   if(tab === 'help') return setHelpHtml();
   if(tab === 'client') return setClientHtml();
+  if(tab === 'ext') return setExtHtml();
   if(tab === 'ai') return setAiHtml();
   return setAboutHtml();
 }
@@ -20038,6 +20515,7 @@ function openContactQr(){
 /* ---- 交互绑定 ---- */
 function bindPane(tab){
   const pane = $('#setPane'); if(!pane) return;
+  if(tab === 'ext'){ bindExtPane(); return; }
   if(tab === 'account'){
     const login = $('#setLogin');
     if(login){

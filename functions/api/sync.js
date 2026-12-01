@@ -205,11 +205,22 @@ function safePrefs(row) {
       })).filter((a) => a.k)
     : [];
   const finance = safeFinance(v.finance);
+  // 日程完成标记：uid → 勾选时间。键控白名单，别把乱七八糟的东西存进来
+  const calDone = {};
+  if (v.calDone && typeof v.calDone === 'object') {
+    Object.keys(v.calDone).slice(0, 3000).forEach((k) => {
+      const at = Number(v.calDone[k]) || 0;
+      const id = str(k, 160);
+      if (id && at) calDone[id] = at;
+    });
+  }
   return {
     todoArchived: list,
     archiveAt: Number(v.archiveAt) || 0,
     finance,
-    financeAt: Number(v.financeAt) || (finance ? Number(finance.updatedAt) || 0 : 0)
+    financeAt: Number(v.financeAt) || (finance ? Number(finance.updatedAt) || 0 : 0),
+    calDone,
+    calDoneAt: Number(v.calDoneAt) || 0
   };
 }
 
@@ -356,13 +367,19 @@ export async function onRequest({ request, env }) {
           Number(mergeF && mergeF.updatedAt) || 0
         );
 
+        // 日程完成标记也是整块：哪边的表更新用哪边的（取消勾选才会真的传出去）
+        const inCal = Number(inPrefs && inPrefs.calDoneAt) || 0;
+        const useCal = inCal > 0 ? inCal >= (prev.calDoneAt || 0) : !prev.calDoneAt;
+
         const merged = {
           todoArchived: useTodo ? (inPrefs.todoArchived || []) : prev.todoArchived,
           archiveAt: Math.max(inTodo, prev.archiveAt || 0),
           finance: mergeF,
-          financeAt: finAt
+          financeAt: finAt,
+          calDone: useCal ? (inPrefs.calDone || {}) : prev.calDone,
+          calDoneAt: Math.max(inCal, prev.calDoneAt || 0)
         };
-        const at = Math.max(merged.archiveAt || 0, merged.financeAt || 0);
+        const at = Math.max(merged.archiveAt || 0, merged.financeAt || 0, merged.calDoneAt || 0);
         if (at > 0) {
           stmts.push(
             env.DB.prepare(

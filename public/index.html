@@ -1951,7 +1951,10 @@ body.ol-touch .ol-item{padding-top:6px;padding-bottom:6px}
 .tsi .rep{color:rgb(var(--ivy));font-size:10.5px}
 /* 左栏「待办」里混排的日程：左边一颗日历色小方块，代替待办的勾选框 */
 .tsi.evrow .evd{width:9px;height:9px;border-radius:3px;flex:0 0 auto;margin-top:5px}
-.tsi.evrow{padding-left:19px}
+/* 日程行：最前面多一颗「完成」勾选框，勾了标题前面加 [已完成] 并划线 */
+.tsi.evrow{padding-left:8px}
+.tsi.evrow .cal-cb{width:13px;height:13px;margin-top:3px;flex:0 0 auto;accent-color:rgb(var(--ivy));cursor:pointer}
+.tsi.evrow .cal-cb:focus-visible{outline:2px solid rgb(var(--ivy)/.5);outline-offset:2px;border-radius:3px}
 .tsi-bell{flex:0 0 auto;width:20px;height:20px;margin-top:-2px;border-radius:5px;display:grid;place-items:center;
   color:rgb(var(--faint));opacity:0;transition:opacity .12s,background .12s,color .12s}
 .tsi:hover .tsi-bell{opacity:1}
@@ -4598,7 +4601,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '3.01', at: '2026-12-01 14:53' };
+window.IVY_BUILD = { id: '3.02', at: '2026-12-01 15:09' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches
@@ -14848,6 +14851,27 @@ function calShelf(){
 /* 左栏三个标签：待办（未完成）/ 完成 / 归档。
    待办里没写日期的排在前面——它们不会出现在右边的格子，只能在这儿看到 */
 /* 日程一行（左栏「待办」里混排用）：点开和日历格子里点事件是同一个卡片 */
+/* 日程的「已完成」标记：只在本机 + 账号里记，不动 iCloud 上的原始事件 */
+function calDoneMap(){
+  if(!S.calDone || typeof S.calDone !== 'object') S.calDone = {};
+  return S.calDone;
+}
+function calIsDone(uid){ return !!(uid && calDoneMap()[uid]); }
+/* 标题：完成之后在前面加 [已完成]（取消勾选就自动没了） */
+function calEvTitle(ev){
+  const t = (ev && ev.title) || '（无标题）';
+  return calIsDone(ev && ev.uid) ? '[已完成]' + t : t;
+}
+function calSetDone(uid, on){
+  if(!uid) return;
+  const m = calDoneMap();
+  if(on) m[uid] = Date.now();
+  else delete m[uid];
+  S.calDoneAt = Date.now();
+  try{ save(); }catch(e){}
+  try{ if(typeof queueSync === 'function') queueSync(); }catch(e){}
+  calRepaint();
+}
 function calTodoEvRow(ev){
   const col = calColor(ev.cal, ev.color);
   const d = new Date(Number(ev.start) || 0);
@@ -14855,9 +14879,11 @@ function calTodoEvRow(ev){
   const same = d.toDateString() === t.toDateString();
   const md = same ? '今天' : ((d.getMonth() + 1) + '/' + d.getDate());
   const hm = ev.allDay ? '' : ' ' + calHm(ev.start);
-  return `<div class="tsi evrow" data-calevrow="${esc(ev.uid)}" title="${esc(ev.title || '')}">
+  const done = calIsDone(ev.uid);
+  return `<div class="tsi evrow${done ? ' done' : ''}" data-calevrow="${esc(ev.uid)}" title="${esc(ev.title || '')}">
+    <input type="checkbox" class="cal-cb" data-calevdone="${esc(ev.uid)}"${done ? ' checked' : ''} title="${done ? '取消完成' : '标记完成'}" aria-label="${done ? '取消完成' : '标记完成'}">
     <i class="evd" style="background:${col}"></i>
-    <div class="m"><span class="t">${esc(ev.title || '（无标题）')}</span><span class="src">${esc(ev.cal || '日历')}</span></div>
+    <div class="m"><span class="t">${esc(calEvTitle(ev))}</span><span class="src">${esc(ev.cal || '日历')}</span></div>
     <span class="tm">${md}${hm}</span>
   </div>`;
 }
@@ -14969,6 +14995,14 @@ function bindCalShelf(root){
   // 列表里混排的日程：点开和日历格子里点事件是同一张卡片
   el.querySelectorAll('[data-calevrow]').forEach(r=>{
     r.onclick = e=>{ e.stopPropagation(); calShowEvent(r.dataset.calevrow, r); };
+  });
+  // 日程前面的完成勾选框：勾了加 [已完成] 前缀，取消就恢复
+  el.querySelectorAll('[data-calevdone]').forEach(cb=>{
+    cb.onclick = e=>{ e.stopPropagation(); };
+    cb.onchange = e=>{
+      e.stopPropagation();
+      calSetDone(cb.dataset.calevdone, cb.checked);
+    };
   });
   // 左栏的待办和「待办日程」页共用一套交互：勾选 / 设提醒 / 归档 / 点开原笔记
   if(typeof bindTodoBlock === 'function' && el.querySelector('.cal-todos')){
@@ -20102,7 +20136,10 @@ function localPayload(){
       todoArchived: Array.isArray(S.todoArchived) ? S.todoArchived : [],
       archiveAt: Number(S.todoArchivedAt) || 0,
       finance: (S.finance && typeof S.finance === 'object') ? S.finance : null,
-      financeAt: Number(S.finance && S.finance.updatedAt) || 0
+      financeAt: Number(S.finance && S.finance.updatedAt) || 0,
+      // 日程的「已完成」标记（uid → 勾选时间）：整块按 calDoneAt 走
+      calDone: (S.calDone && typeof S.calDone === 'object') ? S.calDone : {},
+      calDoneAt: Number(S.calDoneAt) || 0
     },
     notebooks: S.notebooks.map(nb=>({
       id:nb.id, name:nb.name, color:nb.color||'', open:nb.open!==false,
@@ -20183,6 +20220,20 @@ function applyRemote(data){
     if(remoteAt > Number(S.todoArchivedAt || 0)){
       S.todoArchived = remotePrefs.todoArchived;
       S.todoArchivedAt = remoteAt;
+      changed = true;
+    }
+  }
+  // 日程完成标记：整块按 calDoneAt 后写覆盖（取消勾选要能同步过去，所以不取并集）
+  if(remotePrefs && remotePrefs.calDone && typeof remotePrefs.calDone === 'object'){
+    const rAt = Number(remotePrefs.calDoneAt) || 0;
+    if(rAt > (Number(S.calDoneAt) || 0)){
+      const m = Object.create(null);
+      Object.keys(remotePrefs.calDone).forEach(k=>{
+        const at = Number(remotePrefs.calDone[k]) || 0;
+        if(k && at) m[k] = at;
+      });
+      S.calDone = m;
+      S.calDoneAt = rAt;
       changed = true;
     }
   }

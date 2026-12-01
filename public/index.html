@@ -219,10 +219,24 @@ a{color:inherit;text-decoration:none}
 .nl-new svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .nl-hd b{font-size:13.5px;font-weight:600;color:rgb(var(--ink));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .nl-hd em{font-style:normal;font-size:11.5px;color:rgb(var(--faint));font-variant-numeric:tabular-nums;flex:0 0 auto}
-/* 中栏标题「全部笔记 · 31」整块可点：弹出笔记本列表切过去（原来只有手机端有 pointer 提示） */
-.nl-hd #nlTitle, .nl-hd #nlCount{cursor:pointer}
-.nl-hd #nlTitle{padding:3px 5px;margin:-3px -5px;border-radius:5px;transition:background .14s}
-.nl-hd #nlTitle:hover, .nl-hd #nlCount:hover{background:rgb(var(--hover))}
+/* 中栏标题是个下拉按钮：图标 + 笔记本名 + 数量 + 小箭头，点开挑笔记本 */
+.nl-ttl{
+  display:flex;align-items:center;gap:5px;height:28px;padding:0 6px 0 8px;
+  border-radius:8px;background:rgb(var(--sunken));border:.5px solid rgb(var(--line));
+  flex:1 1 auto;max-width:none;min-width:0;      /* 占满剩下的宽度，笔记本名尽量别被截断 */
+  transition:background .14s,border-color .14s;
+}
+.nl-ttl:hover{background:rgb(var(--hover))}
+.nl-ttl .nlb-ic{display:grid;place-items:center;flex:0 0 auto;color:rgb(var(--muted))}
+.nl-ttl .nlb-ic svg,.nl-ttl .nlb-caret svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.nl-ttl .nlb-ic svg{stroke-width:1.9}
+.nl-ttl .nlb-caret{display:grid;place-items:center;flex:0 0 auto;color:rgb(var(--faint));margin-left:-2px}
+.nl-ttl .nlb-caret svg{width:12px;height:12px;stroke-width:2}
+.nl-ttl #nlTitle{padding:0;margin:0;background:none;cursor:pointer;font-size:13px}
+.nl-ttl #nlCount{cursor:pointer;margin:0;font-size:10.5px;color:rgb(var(--faint));flex:0 0 auto}
+.nl-ttl.plain{cursor:default}
+.nl-ttl.plain .nlb-caret{display:none}
+.nl-ttl.plain:hover{background:rgb(var(--sunken))}
 .nl-hd .nl-r{margin-left:auto;display:flex;gap:2px;flex:0 0 auto}
 /* 标签页：标题前的折叠箭头 + 右上角「新建标签」 */
 .nl-tagfold{
@@ -4198,9 +4212,8 @@ button,a,[role=button]{-webkit-tap-highlight-color:transparent}
   /* 底部三键已经承担了「展开书架 / 新建」，列表头这两颗就收起来，标题也更宽 */
   .nl-hd .nl-open, .nl-hd .nl-new,
   body.shelf-collapsed .nl-hd .nl-open, body.shelf-collapsed .nl-hd .nl-new{display:none}
-  /* 标题整块可点：展开主目录（笔记本栏），热区放大一点，手指好按 */
-  .nl-hd #nlTitle, .nl-hd #nlCount{cursor:pointer}
-  .nl-hd #nlTitle{padding:5px 3px;margin:-5px -3px}
+  /* 标题那颗下拉按钮：手机上热区抬高一点，但别撑满整行（不然像搜索框） */
+  .nl-ttl{height:32px;padding:0 8px;flex:0 1 auto;max-width:calc(100% - 88px)}
   /* 列表与抽屉底部留出浮条高度 + 渐隐区，最后一条不被压住也不被遮罩吃掉 */
   .nl-rows{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
   .shelf{padding-bottom:calc(116px + env(safe-area-inset-bottom))}
@@ -4239,7 +4252,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       <button class="icon-btn nl-open" id="nlOpen" title="展开工作区 (⌘\)" aria-label="展开工作区"></button>
       <button class="nl-new" id="nlNew" title="新建笔记 (⌘N)" aria-label="新建笔记"></button>
       <button class="nl-back" id="nlBack" title="回到全部笔记" aria-label="回到全部笔记"><span class="nb-ar">‹</span>全部</button>
-      <b id="nlTitle">全部笔记</b><em id="nlCount">0</em>
+      <button class="nl-ttl" id="nlTtlBtn" title="切换笔记本" aria-haspopup="menu" aria-label="切换笔记本">
+        <span class="nlb-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg></span>
+        <b id="nlTitle">全部笔记</b><em id="nlCount" class="nlb-n">0</em>
+        <span class="nlb-caret" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+      </button>
       <span class="nl-r">
         <button class="icon-btn" id="nlSearch" title="搜索笔记 (⌘K)" aria-label="搜索笔记"></button>
         <button class="icon-btn" id="nlMore" title="更多" aria-label="更多"></button>
@@ -4547,7 +4564,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '2.97', at: '2026-12-01 14:40' };
+window.IVY_BUILD = { id: '2.98', at: '2026-12-01 15:05' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches
@@ -5714,6 +5731,10 @@ function renderList(){
   // 财务页也是一整屏：中栏列表一起让位，正文区拿全宽（不做二级列表页）
   const hide = S.view !== 'notes' && !calHere;
   host.classList.toggle('hidden', hide);
+  /* 标题那颗下拉按钮只在「全部笔记 / 某个笔记本 / 未归类」时可点；
+     回收站、待办、标签、日历、财务这些列表里标题另有含义，就把小箭头藏掉，别装作能选 */
+  const ttlBtn = $('#nlTtlBtn');
+  if(ttlBtn) ttlBtn.classList.toggle('plain', hide || !!trashView || !inNotesView || inTodo || inTags);
   if(hide) return;
   if(calHere){ renderCalList(); return; }
   if(trashView){ renderTrashList(); return; }
@@ -5744,6 +5765,7 @@ function renderList(){
   const tEl = $('#nlTitle'), cEl = $('#nlCount');
   if(tEl) tEl.textContent = title;
   if(cEl) cEl.textContent = String(notes.length);
+  if(ttlBtn && raw) ttlBtn.classList.add('plain');    // 搜索中标题是「搜索「xx」」，别显示下拉箭头
   // 不在「全部笔记」时，中栏头部给一枚「‹ 全部」，手机上一点就回去
   const bkEl = $('#nlBack');
   if(bkEl){
@@ -6251,11 +6273,12 @@ function bindShelf(){
     if(a==='clear-tag'){ setScope('all'); }
     if(a==='toggle-tag-pills'){ S.tagPillsClosed = !S.tagPillsClosed; renderShelf(); save(); }
     if(a==='scope-all'){
-      // 左栏收成图标轨道时看不到笔记本树：这颗图标改成「挑笔记本」，直接把列表弹出来
+      // 左栏收成图标轨道时：这颗图标就是「看全部笔记」，不再叠一层选笔记本的菜单
+      // （要换笔记本点中栏标题那颗下拉按钮）
       if(!S.shelfOpen && window.innerWidth > 900){
-        // 全屏（中栏收着）：直接列出全部笔记，比再叠一层菜单顺手
-        if(exitListFullscreen()){ goAllNotes(); return; }
-        openNbSwitcher(b); return;
+        exitListFullscreen();
+        goAllNotes();
+        return;
       }
       // 已经在「全部笔记」里时，点标题本来什么都不会变（等于死点），
       // 这里就顺势当成折叠开关；窄屏还是老实回全部笔记，别打乱手机的返回路径
@@ -24718,17 +24741,16 @@ function pomoSet(k, v){
       if(trashView || (S.view || 'notes') !== 'notes') return;
       const sc = S.scope || 'all';
       if(sc === 'todo' || sc === 'tags') return;
-      openNbSwitcher(el || document.getElementById('nlTitle'));
+      openNbSwitcher(el || document.getElementById('nlTtlBtn'));
       return;
     }
     if(inSet()){ try{ closeSettings(); }catch(e){} }
     if(!S.shelfOpen) toggleShelf();
     syncHome();
   };
-  ['nlTitle','nlCount'].forEach(id=>{
-    const el = document.getElementById(id);
-    if(el) el.onclick = ()=>openFromTitle(el);
-  });
+  // 整颗下拉按钮都可点（里面的图标 / 文字 / 数字会冒泡上来）
+  const ttlBtn = document.getElementById('nlTtlBtn');
+  if(ttlBtn) ttlBtn.onclick = ()=>openFromTitle(ttlBtn);
   syncHome();
 })();
 

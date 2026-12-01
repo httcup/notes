@@ -760,6 +760,7 @@ body.list-collapsed .notelist{display:none}
   mask-image:linear-gradient(90deg,transparent,#000 20px,#000 calc(100% - 20px),transparent)}
 .tab{
   display:flex;flex:0 0 auto;align-items:center;gap:6px;max-width:180px;height:28px;padding:0 8px 0 10px;
+  user-select:none;-webkit-user-select:none;   /* 双击关标签时别顺手把标题文字选中 */
   border-radius:7px;font-size:12.5px;color:rgb(var(--muted));white-space:nowrap;
   transition:background .15s,color .15s;
 }
@@ -4192,7 +4193,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '2.91', at: '2026-12-01 10:40' };
+window.IVY_BUILD = { id: '2.92', at: '2026-12-01 10:44' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches
@@ -7546,6 +7547,8 @@ function renderDock(){
 }
 
 /* ========== 标签栏 ========== */
+/* 双击标签关闭：记住上一次点的是哪个标签、什么时候（见下面 renderTabs 里的判断） */
+const TAB_TAP = { id:'', at:0 };
 function renderTabs(){
   const bar = $('#tabbar');
   // 回收站里标签栏没有意义（点开会换掉正在预览的那篇），只留手机上的返回
@@ -7602,9 +7605,20 @@ function renderTabs(){
       tabsEl.addEventListener('scroll', paintOvf, { passive:true });
     }
   });
+  /* 双击标签 = 关掉它。这里不能用 dblclick 事件：第一下点击会 renderAll 重建标签栏，
+     第二下落在新元素上，浏览器就不再派发 dblclick 了；所以自己计时判断「同一标签 320ms 内连点两次」。
+     计时存在函数外面：renderTabs 会重跑，闭包里的变量每次都被重置，记不住上一次点击 */
   bar.querySelectorAll('[data-tab]').forEach(b=>b.onclick=(e)=>{
     if(e.target.closest('[data-close]')) return;
-    S.active = b.dataset.tab; renderAll(); save();
+    const id = b.dataset.tab, now = Date.now();
+    if(id === TAB_TAP.id && now - TAB_TAP.at < 320){
+      TAB_TAP.id = ''; TAB_TAP.at = 0;
+      closeTab(id);
+      return;
+    }
+    TAB_TAP.id = id; TAB_TAP.at = now;
+    if(S.active === id) return;          // 已经是当前这篇，别再白重绘一次
+    S.active = id; renderAll(); save();
   });
   bar.querySelectorAll('[data-close]').forEach(x=>x.onclick=(e)=>{
     e.stopPropagation(); closeTab(x.dataset.close);

@@ -396,12 +396,27 @@ export async function onRequest({ request, env }) {
        「日程勾选完成」要把 [已完成] 写回苹果日历。这里不重建 ICS，
        而是读原始文件、只换 SUMMARY 行，重复规则 / 提醒 / 参与者都不动。 */
     if (action === 'retitle') {
-      const href = String(body.href || '');
+      const hrefIn = String(body.href || '');
       const title = String(body.title || '').trim().slice(0, 300);
-      if (!href) return json({ error: '缺 href' }, 400);
-      // 只允许 iCloud 的日历主机：这个 href 会被原样 GET/PUT，不能让它打到别的地方去
-      if (!/^https:\/\/[a-z0-9.-]*caldav\.icloud\.com\//i.test(href)) return json({ error: 'href 不合法' }, 400);
+      if (!hrefIn) return json({ error: '缺 href' }, 400);
       if (!title) return json({ error: '标题不能为空' }, 400);
+
+      /* 只改自己库里存过的那条事件：这个 href 会被原样 GET/PUT，
+         先拿库里的记录对上，就不会被当成跳板去请求任意地址。
+         老数据 / 相对路径的 href 用 absUrl 补全后再比一次。 */
+      const own = await env.DB
+        .prepare('SELECT href FROM calendar_events WHERE user_id = ?1 AND href = ?2')
+        .bind(uid, hrefIn).first();
+      let href = (own && own.href) ? own.href : '';
+      if (href && !/^https?:/i.test(href)) href = DAV.absUrl(href);   // 老数据存的是相对路径
+      if (!href) {
+        const abs = /^https?:/i.test(hrefIn) ? hrefIn : DAV.absUrl(hrefIn);
+        // 中国区 iCloud 的主机是 pXX-caldav.icloud.com.cn，别只认 .com
+        if (!/^https?:\/\/([a-z0-9-]+\.)*icloud\.com(\.cn)?(:\d+)?\//i.test(abs)) {
+          return json({ error: 'href 不合法（' + hrefIn.slice(0, 80) + '）' }, 400);
+        }
+        href = abs;
+      }
 
       const raw = await DAV.getEventRaw(auth, href);
       if (raw.error === 'auth') return json({ error: 'iCloud 登录失效，请重新连接', authBad: true }, 401);
@@ -416,8 +431,8 @@ export async function onRequest({ request, env }) {
       if (r.error) return json({ error: '写回 iCloud 失败：' + r.error, detail: r.detail || '' }, 502);
 
       await env.DB.prepare(
-        'UPDATE calendar_events SET title = ?3, etag = ?4, updated_at = ?5 WHERE user_id = ?1 AND href = ?2'
-      ).bind(uid, href, title, r.etag || '', Date.now()).run();
+        'UPDATE calendar_events SET title = ?3, etag = ?4, updated_at = ?5 WHERE user_id = ?1 AND (href = ?2 OR href = ?6)'
+      ).bind(uid, href, title, r.etag || '', Date.now(), hrefIn).run();
 
       return json({ ok: true, title, etag: r.etag || '', href });
     }

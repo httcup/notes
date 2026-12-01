@@ -1178,12 +1178,12 @@ body.ol-touch .ol-item{padding-top:6px;padding-bottom:6px}
   .sp-list{max-height:34vh}
 }
 /* ---- 财务与资产 ---- */
-.fin-ov{
-  position:fixed;inset:0;z-index:155;display:none;flex-direction:column;
-  background:rgb(var(--canvas));overflow:hidden;
+/* 财务是右栏里的「第三级页面」：直接铺在 #scroll 里，跟正文用同一套上下留白，不再是独立浮层 */
+.fin-page{
+  max-width:1120px;margin:0 auto;
+  padding:var(--doc-pad-t, 44px) clamp(16px, 2.4vw, 40px) 56px;
+  animation:nbFade .16s ease;
 }
-.fin-ov.open{display:flex;animation:nbFade .16s ease}
-.fin-wrap{flex:1;min-height:0;display:flex;flex-direction:column;max-width:1120px;width:100%;margin:0 auto;padding:0 22px}
 .fin-hd{display:flex;align-items:center;gap:14px;padding:18px 0 12px;flex:0 0 auto}
 .fin-hd-l{flex:1;min-width:0}
 .fin-hd-l h2{margin:0;font-size:19px;font-weight:600;letter-spacing:-.01em;color:rgb(var(--ink))}
@@ -1203,8 +1203,9 @@ body.ol-touch .ol-item{padding-top:6px;padding-bottom:6px}
 }
 .fin-tabs button:hover{color:rgb(var(--ink))}
 .fin-tabs button.on{color:rgb(var(--ivy-ink));border-bottom-color:rgb(var(--ivy));font-weight:600}
-.fin-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:40px}
-.fin-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:14px}
+.fin-body{padding-bottom:16px}
+/* 右栏比原来的整屏窄：卡片门槛降到 148px，四张能并排一行 */
+.fin-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px;margin-bottom:14px}
 .fin-kpi{padding:13px 14px;border-radius:12px;background:rgb(var(--surface));border:.5px solid rgb(var(--line))}
 .kp-l{font-size:11.5px;color:rgb(var(--muted))}
 .kp-v{margin-top:5px;font-size:20px;font-weight:600;color:rgb(var(--ink));font-variant-numeric:tabular-nums;letter-spacing:-.01em}
@@ -1222,7 +1223,8 @@ body.ol-touch .ol-item{padding-top:6px;padding-bottom:6px}
 .fin-budgetbar{position:relative;height:8px;border-radius:5px;background:rgb(var(--sunken));overflow:hidden;margin:-6px 0 14px}
 .fin-budgetbar>i{display:block;height:100%;background:rgb(var(--ivy));border-radius:5px;transition:width .2s}
 .fin-budgetbar>span{position:absolute;right:8px;top:-16px;font-size:10.5px;color:rgb(var(--faint))}
-.fin-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;align-items:start}
+/* 右栏宽度不固定：两张卡片够宽就并排，窄了就自动落成上下（不再靠视口断点猜） */
+.fin-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:14px;align-items:start}
 .fin-card{padding:14px;border-radius:12px;background:rgb(var(--surface));border:.5px solid rgb(var(--line));margin-bottom:14px}
 .fin-card h3{margin:0 0 10px;font-size:12.5px;font-weight:600;color:rgb(var(--ink-2));display:flex;align-items:center;gap:8px}
 .fin-cols .fin-card{margin-bottom:0}
@@ -1243,7 +1245,7 @@ body.ol-touch .ol-item{padding-top:6px;padding-bottom:6px}
 .tr-bars i{width:9px;border-radius:3px 3px 0 0;min-height:2px}
 .tr-bars i.in{background:rgb(var(--ivy)/.75)}
 .tr-bars i.out{background:#b4544a99}
-.tr-col span{font-size:10px;color:rgb(var(--faint))}
+.tr-col span{font-size:10px;color:rgb(var(--faint));white-space:nowrap}
 .fin-legend{display:flex;align-items:center;gap:5px;margin-top:8px;font-size:10.5px;color:rgb(var(--faint))}
 .fin-legend i{width:8px;height:8px;border-radius:2px;display:inline-block}
 .fin-legend i.in{background:rgb(var(--ivy)/.75)}
@@ -1311,8 +1313,7 @@ body.ol-touch .ol-item{padding-top:6px;padding-bottom:6px}
 .fin-check{display:flex;align-items:center;gap:7px;font-size:12px;color:rgb(var(--ink-2));margin:2px 0 10px}
 .fin-check input{accent-color:rgb(var(--ivy))}
 @media (max-width:860px){
-  .fin-cols{grid-template-columns:1fr}
-  .fin-wrap{padding:0 12px}
+  .fin-page{padding-left:12px;padding-right:12px}
   .fin-hd{padding:12px 0 10px}
   .fin-hd-l h2{font-size:17px}
   .fin-kpis{grid-template-columns:repeat(2,1fr)}
@@ -4507,7 +4508,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '2.95', at: '2026-12-01 11:42' };
+window.IVY_BUILD = { id: '2.96', at: '2026-12-01 14:10' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches
@@ -5671,7 +5672,8 @@ function renderList(){
   host.classList.toggle('nl-tags', inTags);
   // 日历在桌面上也用中栏（我的日历 / 待办），只有窄屏才整屏铺开
   const calHere = S.view === 'calendar' && window.innerWidth > 900;
-  const hide = S.view !== 'notes' && !calHere;
+  // 财务只占右栏，中栏继续是笔记列表：不做二级页面
+  const hide = S.view !== 'notes' && !calHere && S.view !== 'finance';
   host.classList.toggle('hidden', hide);
   if(hide) return;
   if(calHere){ renderCalList(); return; }
@@ -6093,7 +6095,7 @@ function renderShelf(){
   // 写了日期的直接落在日历格子里，底部 Dock 仍可进完整待办列表
 
   // 财务与资产：排在「全部笔记」整块（含笔记本树）下面，和标签 / 回收站同一套一级样式
-  html += `<button class="side-hd sep fin-side" data-act="finance" title="财务与资产">
+  html += `<button class="side-hd sep fin-side${S.view==='finance' ? ' on' : ''}" data-act="finance" title="财务与资产">
       <span class="ico">${ic('wallet')}</span><span class="t">财务</span>
     </button>`;
   // 标签：点开在中栏列出所有标签
@@ -8279,7 +8281,7 @@ function renderMain(){
   closeExportPanel();
   paperActions.innerHTML = '';
   // 媒体库 / 关系图在手机上也是整屏页（带 m-read），底部浮条要单独放出来
-  document.body.classList.toggle('m-view', S.view === 'media' || S.view === 'graph' || S.view === 'calendar');
+  document.body.classList.toggle('m-view', S.view === 'media' || S.view === 'graph' || S.view === 'calendar' || S.view === 'finance');
   if(S.view!=='notes'){
     // 手机上 .fmt-bar 会被挪到 .paper 顶部常驻，切到待办 / 媒体库 / 关系图时得摘掉，
     // 否则待办列表上面顶着一排 Markdown 按钮
@@ -8290,6 +8292,7 @@ function renderMain(){
     document.body.classList.add('ol-hidden');
     setOutlinePanel(false);
   }else document.body.classList.remove('ol-hidden');
+  if(S.view==='finance'){ renderFinance(); return; }
   if(S.view==='media'){ renderMedia(); return; }
   if(S.view==='graph'){ renderGraph(); return; }
   if(S.view==='calendar'){ renderCalendar(); return; }
@@ -18339,47 +18342,51 @@ function finTrend(months){
   return out;
 }
 
-/* ---------- 页面骨架 ---------- */
-function openFinance(tab){
-  let ov = document.getElementById('finOv');
-  if(!ov){
-    ov = document.createElement('div');
-    ov.className = 'fin-ov'; ov.id = 'finOv';
-    ov.innerHTML = `<div class="fin-wrap">
+/* ---------- 页面骨架（右栏里的第三级页面，不是浮层） ---------- */
+function finShellHtml(){
+  return `<div class="fin-page" id="finPage">
       <header class="fin-hd">
         <div class="fin-hd-l">
           <h2>财务与资产</h2>
           <p>记账、账户余额、物品的日均成本</p>
         </div>
         <div class="fin-hd-r">
-          <button type="button" class="fin-ghost" id="finPrivacy" title="隐藏所有金额">👁 隐私</button>
+          <button type="button" class="fin-ghost" id="finPrivacy" title="隐藏所有金额">👁<span> 隐私</span></button>
           <button type="button" class="fin-primary" id="finAdd">+ 记一笔</button>
-          <button type="button" class="fin-x" id="finClose" aria-label="关闭">×</button>
+          <button type="button" class="fin-x" id="finClose" title="回到笔记" aria-label="回到笔记">×</button>
         </div>
       </header>
       <nav class="fin-tabs" id="finTabs"></nav>
       <div class="fin-body" id="finBody"></div>
     </div>`;
-    document.body.appendChild(ov);
-    ov.addEventListener('mousedown', e=>{ if(e.target === ov) closeFinance(); });
-    ov.querySelector('#finClose').onclick = closeFinance;
-    ov.querySelector('#finAdd').onclick = ()=>openFinTxDialog(null, FIN_TAB === 'asset' ? 'expense' : 'expense');
-    ov.querySelector('#finPrivacy').onclick = ()=>{
-      FIN().privacy = !FIN().privacy; save(); finPaint();
-    };
-  }
-  if(!FIN_MONTH) FIN_MONTH = finMonthOf(finToday());
-  if(tab) FIN_TAB = tab;
-  try{ if(window.innerWidth <= 900 && typeof shelfCloseIfDrawer === 'function') shelfCloseIfDrawer(); }catch(e){}
-  ov.classList.add('open');
-  document.body.classList.add('fin-open');
+}
+function renderFinance(){
+  outlineEl.classList.add('hidden');
+  setOutlinePanel(false);
+  document.body.classList.remove('outline-pinned');
+  document.body.classList.add('ol-hidden');
+  paperActions.innerHTML = '';
+  // 正文工具条之前可能被挪到 .paper 顶部常驻，切到财务要摘掉
+  const fb = document.getElementById('fmtBar');
+  if(fb && !(scrollEl && scrollEl.contains(fb))) fb.remove();
+  scrollEl.style.display = '';
+  scrollEl.scrollTop = 0;
+  scrollEl.innerHTML = finShellHtml();
+  const pr = document.getElementById('finPrivacy');
+  if(pr) pr.onclick = ()=>{ FIN().privacy = !FIN().privacy; save(); finPaint(); };
+  const add = document.getElementById('finAdd');
+  if(add) add.onclick = ()=>openFinTxDialog(null, 'expense');
+  const x = document.getElementById('finClose');
+  if(x) x.onclick = closeFinance;
   finPaint();
 }
-function closeFinance(){
-  const ov = document.getElementById('finOv');
-  if(ov) ov.classList.remove('open');
-  document.body.classList.remove('fin-open');
+function openFinance(tab){
+  if(tab) FIN_TAB = tab;
+  if(!FIN_MONTH) FIN_MONTH = finMonthOf(finToday());
+  // 走 switchView：手机上它会把右栏整屏放出来（m-read）、把抽屉收掉，桌面则直接重绘
+  switchView('finance');
 }
+function closeFinance(){ switchView('notes'); }
 function finPaint(){
   const tabs = document.getElementById('finTabs');
   const body = document.getElementById('finBody');

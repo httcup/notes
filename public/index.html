@@ -670,8 +670,13 @@ body.ol-touch .note-item:hover .note-pin,body.ol-touch .note-item.active .note-p
 /* 搬到标题行之后：紧贴品牌名，别把名字挤没了 */
 .brand .brand-name{min-width:0}
 .brand .sync-pip{margin-left:1px;padding:0}
-.brand .build-tag{gap:4px}
-@media (max-width:640px){ .brand .build-tag{display:none} }
+/* 版本号平时不占位：它会跟「日程待办」这类视图名抢宽度，把名字挤成「日程…」。
+   只有检测到线上版本落后时才冒出来，当告警入口用（版本详情在 设置 → 关于 里）。 */
+.brand .build-tag{display:none;gap:4px}
+.brand .build-tag.warn{display:flex;flex:0 0 auto}
+/* 告警只有真出问题时才出现：这一行让位给「新版 + 刷新」，标题临时收起
+   （下方第一个分区行仍能看出当前在哪） */
+.brand:has(.build-tag.warn) .brand-name{display:none}
 
 /* dock */
 .dock{
@@ -4564,7 +4569,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '2.98', at: '2026-12-01 15:05' };
+window.IVY_BUILD = { id: '2.99', at: '2026-12-01 14:38' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches
@@ -24514,7 +24519,9 @@ if('serviceWorker' in navigator){
   const b = window.IVY_BUILD || { id:'?', at:'' };
   let state = '未检测';
   const paint = (html, warn)=>{ el.innerHTML = html; el.classList.toggle('warn', !!warn); };
-  paint(`<span class="bd">${esc(b.id)}</span>`);   // 时间不再显示，悬停/点击还能看到
+  paint(`<span class="bd">${esc(b.id)}</span>`);   // 平时隐藏（不占位），悬停品牌名 / 设置→关于 能看版本
+  const brandEl = document.getElementById('brandName');
+  if(brandEl) brandEl.title = `构建 ${b.id} · ${b.at}`;
   el.title = `构建 ${b.id} · ${b.at}\n点击复制版本信息`;
   el.onclick = ()=>{
     const info = `随手笔记 · 构建 ${b.id} (${b.at}) · 线上检测：${state}`;
@@ -24544,7 +24551,7 @@ if('serviceWorker' in navigator){
         return;
       }
       state = `落后（线上 ${b.id} / 最新 ${m[1]}）`;
-      paint(`<span>⚠ 线上版本落后 ${esc(b.id)} → ${esc(m[1])}</span><button class="rf" id="bdRefresh" type="button">刷新</button>`, true);
+      paint(`<span>⚠ 新版 ${esc(m[1])}</span><button class="rf" id="bdRefresh" type="button">刷新</button>`, true);
       el.title = '检测到线上运行的不是最新版本，可能又被旧部署覆盖；点「刷新」重新加载。';
       const rf = document.getElementById('bdRefresh');
       if(rf) rf.onclick = e=>{

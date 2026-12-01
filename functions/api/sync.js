@@ -47,7 +47,8 @@ function safeFinance(raw) {
     icon: str(a && a.icon, 8),
     color: str(a && a.color, 16),
     sortOrder: num(a && a.sortOrder),
-    archived: !!(a && a.archived)
+    archived: !!(a && a.archived),
+    updatedAt: num(a && a.updatedAt)
   })).filter((a) => a.id && a.name);
 
   const categories = arr(raw.categories, 300).map((c) => ({
@@ -55,7 +56,8 @@ function safeFinance(raw) {
     kind: str(c && c.kind, 12),
     name: str(c && c.name, 40),
     icon: str(c && c.icon, 8),
-    color: str(c && c.color, 16)
+    color: str(c && c.color, 16),
+    updatedAt: num(c && c.updatedAt)
   })).filter((c) => c.id && c.name);
 
   const txs = arr(raw.txs, 20000).map((t) => ({
@@ -88,15 +90,100 @@ function safeFinance(raw) {
     targetDays: a && a.targetDays != null ? Math.round(num(a.targetDays)) : null,
     soldCents: a && a.soldCents != null ? Math.round(num(a.soldCents)) : null,
     note: str(a && a.note, 200),
-    createdAt: num(a && a.createdAt)
+    createdAt: num(a && a.createdAt),
+    updatedAt: num(a && a.updatedAt)
   })).filter((a) => a.id && a.name);
+
+  // 删除墓碑：每条只留 k/id/at，用来告诉别的设备「这条是被删掉的，别再塞回来」
+  const tombstones = arr(raw.tombstones, 8000).map((t) => ({
+    k: str(t && t.k, 16),
+    id: str(t && t.id, 60),
+    at: num(t && t.at)
+  })).filter((t) => t.id && ['accounts', 'categories', 'txs', 'assets'].includes(t.k));
 
   return {
     accounts, categories, txs, assets,
     privacy: !!raw.privacy,
     budgetCents: Math.round(num(raw.budgetCents)),
+    settingsAt: num(raw.settingsAt),
+    tombstones,
     updatedAt: num(raw.updatedAt)
   };
+}
+
+/* ---- 账本按「条」合并 ----
+   客户端已经做过一次，这里再做一次是为了兜住并发：
+   两台设备几乎同时 POST 时，谁后到都得跟云端已有那份逐条合，而不是整块覆盖。 */
+const FIN_KINDS = ['accounts', 'categories', 'txs', 'assets'];
+
+function finSigOf(x) {
+  if (!x || typeof x !== 'object') return '';
+  const o = {};
+  Object.keys(x).sort().forEach((k) => {
+    if (k === 'updatedAt' || k === 'at' || k === 'deleted') return;
+    o[k] = x[k] === undefined ? null : x[k];
+  });
+  return JSON.stringify(o);
+}
+function finAtOf(x) { return Number(x && (x.updatedAt || x.at)) || 0; }
+function finPick(a, b) {
+  const at = finAtOf(a), bt = finAtOf(b);
+  if (at !== bt) return at > bt ? a : b;
+  return finSigOf(a) >= finSigOf(b) ? a : b;
+}
+
+function mergeFinance(prev, next) {
+  const A = prev && typeof prev === 'object' ? prev : null;
+  const B = next && typeof next === 'object' ? next : null;
+  if (!A) return B;
+  if (!B) return A;
+  // 这份是刚打开过财务页的初始账本（只有默认账户）：别并进去，否则云端会多出两套
+  if (!Number(B.updatedAt) && !B.txs.length && !B.assets.length && !B.tombstones.length) return A;
+
+  const now = Date.now();
+  const out = JSON.parse(JSON.stringify(A));
+  const tomb = new Map();
+  const pushTomb = (t) => {
+    if (!t || !t.k || !t.id) return;
+    const key = t.k + ':' + t.id, at = Number(t.at) || 0;
+    if (!FIN_KINDS.includes(t.k)) return;
+    if (!tomb.has(key) || tomb.get(key) < at) tomb.set(key, at);
+  };
+  (Array.isArray(out.tombstones) ? out.tombstones : []).forEach(pushTomb);
+  (Array.isArray(B.tombstones) ? B.tombstones : []).forEach(pushTomb);
+
+  FIN_KINDS.forEach((k) => {
+    const m = new Map();
+    (Array.isArray(out[k]) ? out[k] : []).forEach((x) => { if (x && x.id) m.set(x.id, x); });
+    (Array.isArray(B[k]) ? B[k] : []).forEach((x) => {
+      if (!x || !x.id) return;
+      const cur = m.get(x.id);
+      m.set(x.id, cur ? finPick(cur, x) : x);
+    });
+    m.forEach((v, id) => {
+      const key = k + ':' + id;
+      if (!tomb.has(key)) return;
+      if (finAtOf(v) > tomb.get(key)) return;
+      m.delete(id);
+    });
+    out[k] = [...m.values()];
+  });
+
+  const myAt = Number(out.settingsAt) || 0, theirAt = Number(B.settingsAt) || 0;
+  if (theirAt > myAt) {
+    out.privacy = !!B.privacy;
+    out.budgetCents = Math.round(num(B.budgetCents));
+    out.settingsAt = theirAt;
+  }
+  out.tombstones = [...tomb.entries()]
+    .filter(([, at]) => now - at < 120 * 86400000)
+    .map(([key, at]) => {
+      const i = key.indexOf(':');
+      return { k: key.slice(0, i), id: key.slice(i + 1), at };
+    })
+    .sort((a, b) => (a.k + a.id).localeCompare(b.k + b.id));
+  out.updatedAt = Math.max(Number(out.updatedAt) || 0, Number(B.updatedAt) || 0);
+  return out;
 }
 
 /* 账号级零散状态：待办归档 + 财务账本。
@@ -258,13 +345,22 @@ export async function onRequest({ request, env }) {
         const inFin = Number(inPrefs && inPrefs.financeAt) || 0;
         // 没带版本号（inX === 0）说明这台设备这一块是空的：别拿空去盖掉云端已有的
         const useTodo = inTodo > 0 ? inTodo >= (prev.archiveAt || 0) : !prev.archiveAt;
-        const useFin = !!inPrefs && !!inPrefs.finance && inFin > 0 && inFin >= (prev.financeAt || 0);
+        // 财务不再比整块时间戳，改逐条合并：后到的设备也只会补上自己那几条，
+        // 不会把对方刚记的流水冲掉
+        const mergeF = (inPrefs && inPrefs.finance)
+          ? mergeFinance(prev.finance, inPrefs.finance)
+          : prev.finance;
+        const finAt = Math.max(
+          inFin,
+          Number(prev.financeAt) || 0,
+          Number(mergeF && mergeF.updatedAt) || 0
+        );
 
         const merged = {
           todoArchived: useTodo ? (inPrefs.todoArchived || []) : prev.todoArchived,
           archiveAt: Math.max(inTodo, prev.archiveAt || 0),
-          finance: useFin ? inPrefs.finance : prev.finance,
-          financeAt: Math.max(inFin, prev.financeAt || 0)
+          finance: mergeF,
+          financeAt: finAt
         };
         const at = Math.max(merged.archiveAt || 0, merged.financeAt || 0);
         if (at > 0) {

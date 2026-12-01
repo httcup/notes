@@ -4569,7 +4569,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '2.99', at: '2026-12-01 14:38' };
+window.IVY_BUILD = { id: '3.00', at: '2026-12-01 15:02' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches
@@ -18286,6 +18286,153 @@ function finYuanInput(cents){
 }
 
 /* ---------- 数据 ---------- */
+/* ---------- 云同步：账本按「条」合并 ----------
+   以前财务整块后写覆盖：手机记一笔、电脑记一笔，后同步的那份会把先的盖掉。
+   现在是条目级合并（tags 之外的四类记录各自按 id 比对）：
+     · 同 id：谁的 updatedAt 新谁赢；时间一样就比内容指纹，两台机器最后落在同一份
+     · 一边有、一边没有：直接并进来（各记的各的都在）
+     · 删掉的：留一块墓碑（tombstones），对面那份才不会被当成「新增」又塞回来
+   updatedAt 不用手工维护：finSave 比对上次的快照，改动过的条目自动打点。 */
+const FIN_KINDS = ['accounts', 'categories', 'txs', 'assets'];
+const FIN_TOMB_DAYS = 120;           // 墓碑留 120 天，够覆盖「另一台很久没开」
+let FIN_SNAP = null;                 // 上一次保存时的内容指纹：用来判断哪条改过 / 被删
+
+function finClone(o){
+  try{ return JSON.parse(JSON.stringify(o)); }catch(e){ return o; }
+}
+/* 内容指纹：不含时间戳，键排序后再序列化，两台机器的结果可比 */
+function finSigOf(x){
+  if(!x || typeof x !== 'object') return '';
+  const o = {};
+  Object.keys(x).sort().forEach(k=>{
+    if(k === 'updatedAt' || k === 'at' || k === 'deleted') return;
+    o[k] = (x[k] === undefined ? null : x[k]);
+  });
+  return JSON.stringify(o);
+}
+function finAtOf(x){ return Number(x && (x.updatedAt || x.at)) || 0; }
+/* 同 id 的两条取赢家：时间新的优先；时间相同用指纹定序，避免两边来回顶 */
+function finPick(a, b){
+  const at = finAtOf(a), bt = finAtOf(b);
+  if(at !== bt) return at > bt ? a : b;
+  return finSigOf(a) >= finSigOf(b) ? a : b;
+}
+function finSnapshotOf(f){
+  const snap = {
+    rows: {},
+    privacy: !!f.privacy,
+    budgetCents: Number(f.budgetCents) || 0
+  };
+  FIN_KINDS.forEach(k=>{
+    const m = new Map();
+    (Array.isArray(f[k]) ? f[k] : []).forEach(x=>{ if(x && x.id) m.set(x.id, finSigOf(x)); });
+    snap.rows[k] = m;
+  });
+  return snap;
+}
+/* 把「这一轮真正变过的条目」打上时间戳，顺手给消失的条目立墓碑。
+   好处是所有编辑 / 删除的地方都不用改，改完照旧 finSave() 就行。 */
+function finStampChanges(f, now){
+  const cur = finSnapshotOf(f);
+  if(!FIN_SNAP){ FIN_SNAP = cur; return; }
+  const tombs = Array.isArray(f.tombstones) ? f.tombstones : (f.tombstones = []);
+  FIN_KINDS.forEach(k=>{
+    const prev = FIN_SNAP.rows[k] || new Map();
+    const list = Array.isArray(f[k]) ? f[k] : [];
+    const alive = new Set();
+    list.forEach(x=>{
+      if(!x || !x.id) return;
+      alive.add(x.id);
+      const sig = finSigOf(x);
+      if(!prev.has(x.id) || prev.get(x.id) !== sig) x.updatedAt = now;   // 新增或改过
+    });
+    prev.forEach((_sig, id)=>{
+      if(alive.has(id)) return;
+      const hit = tombs.find(t=>t && t.k === k && t.id === id);
+      if(hit) hit.at = now; else tombs.push({ k, id, at: now });
+    });
+  });
+  if(cur.privacy !== FIN_SNAP.privacy || cur.budgetCents !== FIN_SNAP.budgetCents) f.settingsAt = now;
+  f.tombstones = tombs;
+  FIN_SNAP = cur;
+}
+/* 合并：把云端那份并进本机（两边都不改，返回新对象） */
+function finMerge(local, remote){
+  const L = (local && typeof local === 'object') ? local : null;
+  const R = (remote && typeof remote === 'object') ? remote : null;
+  if(!R) return L;
+  if(!L) return finClone(R);
+  /* 本机这份从没动过（刚打开过一次财务页、只有初始化的默认账户）：
+     直接采用云端的，否则两边的默认账户会被并成两套 */
+  if(!Number(L.updatedAt) && !(Array.isArray(L.txs) && L.txs.length)
+     && !(Array.isArray(L.assets) && L.assets.length)
+     && !(Array.isArray(L.tombstones) && L.tombstones.length)){
+    return finClone(R);
+  }
+  const now = Date.now();
+  const out = finClone(L);
+  // 墓碑并集：两边删过的都记住，谁也别把删掉的东西复活
+  const tomb = new Map();
+  const pushTomb = (t)=>{
+    if(!t || !t.k || !t.id) return;
+    const k = String(t.k), id = String(t.id);
+    if(!FIN_KINDS.includes(k)) return;
+    const at = Number(t.at) || 0, key = k + ':' + id;
+    if(!tomb.has(key) || tomb.get(key) < at) tomb.set(key, at);
+  };
+  (Array.isArray(out.tombstones) ? out.tombstones : []).forEach(pushTomb);
+  (Array.isArray(R.tombstones) ? R.tombstones : []).forEach(pushTomb);
+
+  FIN_KINDS.forEach(k=>{
+    const mine = Array.isArray(out[k]) ? out[k] : [];
+    const theirs = Array.isArray(R[k]) ? R[k] : [];
+    const m = new Map();
+    mine.forEach(x=>{ if(x && x.id) m.set(x.id, x); });
+    theirs.forEach(x=>{
+      if(!x || !x.id) return;
+      const cur = m.get(x.id);
+      m.set(x.id, cur ? finPick(cur, x) : x);
+    });
+    m.forEach((v, id)=>{
+      const key = k + ':' + id;
+      if(!tomb.has(key)) return;
+      // 墓碑之后又改过（理论上同 id 不会重建，保守起见留一条活路）
+      if(finAtOf(v) > tomb.get(key)) return;
+      m.delete(id);
+    });
+    out[k] = [...m.values()];
+  });
+
+  // 隐私开关 / 预算这类全局单值：单独一份 settingsAt，别被流水的时间戳带跑
+  const myAt = Number(out.settingsAt) || 0, theirAt = Number(R.settingsAt) || 0;
+  if(theirAt > myAt){
+    out.privacy = !!R.privacy;
+    out.budgetCents = Number(R.budgetCents) || 0;
+    out.settingsAt = theirAt;
+  }
+  out.tombstones = [...tomb.entries()]
+    .filter(([, at])=> now - at < FIN_TOMB_DAYS * 86400000)
+    .map(([key, at])=>{
+      const i = key.indexOf(':');
+      return { k: key.slice(0, i), id: key.slice(i + 1), at };
+    })
+    .sort((a, b)=> (a.k + a.id).localeCompare(b.k + b.id));   // 定序，方便比较有没有变化
+  out.updatedAt = Math.max(Number(out.updatedAt) || 0, Number(R.updatedAt) || 0);
+  return out;
+}
+/* 整份账本的内容指纹（顺序无关）：合并后跟合并前比一下，没变就别重绘 */
+function finContentSig(f){
+  if(!f || typeof f !== 'object') return '';
+  const rows = k => (Array.isArray(f[k]) ? f[k] : []).slice()
+    .sort((a, b)=> String((a && a.id) || '').localeCompare(String((b && b.id) || '')))
+    .map(finSigOf).join('|');
+  return [
+    rows('accounts'), rows('categories'), rows('txs'), rows('assets'),
+    f.privacy ? 1 : 0, Number(f.budgetCents) || 0, Number(f.settingsAt) || 0,
+    (Array.isArray(f.tombstones) ? f.tombstones : []).map(t=> t.k + ':' + t.id + '@' + t.at).sort().join(',')
+  ].join('#');
+}
+
 const FIN_DEFAULT_CATS = [
   ['expense','餐饮','🍜'],['expense','交通','🚇'],['expense','购物','🛍'],['expense','居住','🏠'],
   ['expense','娱乐','🎬'],['expense','医疗','💊'],['expense','学习','📚'],['expense','其他','📦'],
@@ -18302,7 +18449,8 @@ function FIN(){
       ],
       categories: FIN_DEFAULT_CATS.map((c,i)=>({ id:'fc'+i, kind:c[0], name:c[1], icon:c[2], color:'' })),
       txs: [], assets: [],
-      privacy: false, budgetCents: 0
+      privacy: false, budgetCents: 0, settingsAt: 0,
+      tombstones: []          /* 删掉的条目留个墓碑，别的设备才知道要跟着删 */
     };
   }
   const f = S.finance;
@@ -18312,18 +18460,26 @@ function FIN(){
   }
   if(!Array.isArray(f.txs)) f.txs = [];
   if(!Array.isArray(f.assets)) f.assets = [];
+  if(!Array.isArray(f.tombstones)) f.tombstones = [];
+  if(f.settingsAt == null) f.settingsAt = 0;
   // 老数据没带版本号（财务是后加的，之前也不参与云同步）：补一个，
   // 否则 localPayload 里的 financeAt 一直是 0，上不了云、换设备就空
   if(!f.updatedAt){
     const hasData = (f.txs && f.txs.length) || (f.assets && f.assets.length);
     f.updatedAt = hasData ? Date.now() : 0;
   }
+  // 第一次碰到这份账本时记个基线，之后 finSave 靠它判断「哪条被改过 / 被删了」
+  if(!FIN_SNAP) FIN_SNAP = finSnapshotOf(f);
   return f;
 }
-/* 财务改动统一走这里：打上 updatedAt（云同步按它后写覆盖）并排一次同步 */
+/* 财务改动统一走这里：先给「这一轮真正动过的条目」单独打上 updatedAt，
+   再打整块的 updatedAt 并排一次同步。逐条打点是为了多设备同步时能按条合并，
+   不再整块后写覆盖（两台设备各记一笔，以前会丢一边）。 */
 function finSave(){
   const f = FIN();
-  f.updatedAt = Date.now();
+  const now = Date.now();
+  try{ finStampChanges(f, now); }catch(e){}
+  f.updatedAt = now;
   save();
   try{ if(typeof queueSync === 'function') queueSync(); }catch(e){}
 }
@@ -19905,14 +20061,16 @@ function applyRemote(data){
       changed = true;
     }
   }
-  // 财务账本：整块按 financeAt 后写覆盖（记账 / 分类 / 账户 / 物品都在里面）
+  // 财务账本：按「条」合并（见 finMerge）。不再看整块时间戳谁大，
+  // 这样两台设备各记一笔都不会丢；只有真合并出新内容才重绘。
   if(remotePrefs && remotePrefs.finance && typeof remotePrefs.finance === 'object'){
-    const fAt = Number(remotePrefs.financeAt) || 0;
-    const mine = Number(S.finance && S.finance.updatedAt) || 0;
-    if(fAt > mine){
-      const inc = remotePrefs.finance;
-      if(Array.isArray(inc.txs) && Array.isArray(inc.accounts) && Array.isArray(inc.categories)){
-        S.finance = Object.assign({}, inc, { updatedAt: fAt });
+    const inc = remotePrefs.finance;
+    if(Array.isArray(inc.txs) && Array.isArray(inc.accounts) && Array.isArray(inc.categories)){
+      const before = finContentSig(S.finance);
+      const merged = finMerge(S.finance, inc);
+      if(merged && (!S.finance || finContentSig(merged) !== before)){
+        S.finance = merged;
+        FIN_SNAP = null;          // 合并结果当新基线，别把云端来的条目当成本机刚改的
         changed = true;
       }
     }

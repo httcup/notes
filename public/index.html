@@ -19,6 +19,7 @@
   --font-serif:"Iowan Old Style",Charter,"Source Serif 4","Songti SC","Noto Serif SC","Source Han Serif SC",STSong,Georgia,serif;
   --font-mono:"SF Mono","JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"PingFang SC",monospace;
   --shelf-w:272px;
+  --shelf-rail-w:52px;                /* 桌面收起后左侧那条图标轨道 */
   --shelf-w-drawer:min(72vw,280px);   /* 手机抽屉：别占满整屏，右边留一截正文能看见 */
   --spring:cubic-bezier(.22,1,.36,1);
   color-scheme:light;
@@ -89,10 +90,48 @@ a{color:inherit;text-decoration:none}
   .shelf{
     margin:8px 0 8px 8px;padding:0 8px 8px;border-radius:12px;
     background:rgb(var(--sunken));
+    transition:margin-left .34s var(--spring),width .3s var(--spring),flex-basis .3s var(--spring),opacity .2s;
   }
-  .shelf.collapsed{margin-left:calc(var(--shelf-w) * -1 - 16px)}
+  /* 收起时不再整栏滑走，而是缩成左侧一条 52px 的图标轨道：
+     上面是展开键，中间是 日历待办 / 全部笔记 / 标签 / 回收站 四颗图标，底部是设置。
+     鼠标悬停有原生 title 提示；点「全部笔记」那颗会弹出笔记本列表（见 openNbSwitcher） */
+  .shelf.collapsed{
+    width:var(--shelf-rail-w);flex:0 0 var(--shelf-rail-w);
+    margin-left:8px;opacity:1;pointer-events:auto;padding:0 6px 8px;
+  }
+  .shelf.collapsed .shelf-head{height:0;padding:0;margin:0;overflow:visible}
+  .shelf.collapsed .brand{display:none}
+  .shelf.collapsed .head-actions{position:static;display:block}
+  .shelf.collapsed #btnHome{display:none}
+  .shelf.collapsed #btnShelf{position:absolute;left:8px;top:10px}
+  .shelf.collapsed #btnSettings{position:absolute;left:8px;bottom:14px}
+  .shelf.collapsed .shelf-body{
+    display:flex;flex-direction:column;gap:6px;
+    margin:0;padding:56px 0 58px;overflow:visible;scrollbar-gutter:auto;
+  }
+  .shelf.collapsed .side-hd{
+    width:36px;height:36px;margin:0 auto;padding:0;
+    justify-content:center;border-radius:9px;
+  }
+  .shelf.collapsed .side-hd.sep{margin-top:0;padding-top:0;border-top:0}
+  .shelf.collapsed .side-hd .t,
+  .shelf.collapsed .side-hd .n,
+  .shelf.collapsed .side-hd .caret,
+  .shelf.collapsed .side-hd .side-new{display:none}
+  .shelf.collapsed .side-hd .lb{flex:0 0 auto;gap:0}
+  .shelf.collapsed .side-hd .ico.nb-ico{display:grid}
+  .shelf.collapsed .sec-body,
+  .shelf.collapsed .nb-group,
+  .shelf.collapsed .nb-row,
+  .shelf.collapsed .nav-label,
+  .shelf.collapsed .dock{display:none}
+  /* 轨道模式下中栏和图标条的「展开」都在，右上角那颗浮动的就别再冒出来压着 */
+  body.shelf-collapsed #shelfOpen.show{display:none}
 }
-.shelf.collapsed{margin-left:calc(var(--shelf-w) * -1);opacity:0;pointer-events:none}
+/* 手机 / 平板：收起就是整条滑走（桌面上是缩成左侧图标轨道，见上面的媒体查询） */
+@media (max-width:900px){
+  .shelf.collapsed{margin-left:calc(var(--shelf-w) * -1);opacity:0;pointer-events:none}
+}
 .shelf-open{
   position:fixed;left:12px;top:12px;z-index:40;width:32px;height:32px;display:none;place-items:center;
   border-radius:8px;color:rgb(var(--muted));background:rgb(var(--surface)/.9);
@@ -294,6 +333,8 @@ body.ol-touch .nl-row .nl-more,body.ol-touch .nl-row .nl-del{opacity:.5}
 .side-hd .lb{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
 .side-hd .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
 .side-hd .ico{width:15px;height:15px;flex:0 0 auto;display:grid;place-items:center;color:rgb(var(--faint))}
+/* 「全部笔记」那颗图标平时不露面（展开态左边是小三角），只在左栏收成图标轨道时顶上去 */
+.side-hd .ico.nb-ico{display:none}
 .side-hd .ico svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 /* 小三角：和图标同宽（15px），四种标题的文字起点因此完全对齐；
    上下各撑 6px 热区（配合负 margin，行高不受影响） */
@@ -870,12 +911,26 @@ body.ol-touch .ol-item{padding-top:6px;padding-bottom:6px}
 .fmt-bar button b,.fmt-bar button i,.fmt-bar button s{font-size:13px;font-weight:700}
 .fmt-bar button i{font-style:italic;font-family:var(--font-serif)}
 .fmt-sep{width:1px;height:12px;background:rgb(var(--line));margin:0 4px;flex:0 0 auto}
+/* 工具条最右端：预览 / Markdown / 双栏 / 大纲 / 思维导图（原来在「更多」菜单里）。
+   margin-left:auto 把它顶到这一行的末尾，和左边那堆排版按钮用竖线分隔 */
+.fmt-view{margin-left:auto;gap:2px}
+.fmt-view button{
+  display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;
+  border-radius:6px;font-size:11.5px;color:rgb(var(--ink-2));white-space:nowrap;
+}
+.fmt-view button svg{width:13px;height:13px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.fmt-view button.on{background:rgb(var(--ivy-soft));color:rgb(var(--ivy-ink))}
+.fmt-view button.on:hover{background:rgb(var(--ivy-soft));color:rgb(var(--ivy-ink))}
 .fmt-g{display:inline-flex;align-items:center;flex:0 0 auto}
 /* 窄屏：工具条不换行（换行会叠成好几行，吸顶后挡住半屏正文），改成横向滑动 */
 @media (max-width:900px){
   .fmt-bar{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .fmt-bar::-webkit-scrollbar{display:none}
   .fmt-bar button,.fmt-bar .fmt-sep{flex:0 0 auto}
+  /* 手机上空间紧：视图切换只留图标，文字交给 title 提示 */
+  .fmt-view{margin-left:0}
+  .fmt-view button{padding:0 6px}
+  .fmt-view button span{display:none}
 }
 
 /* ---- 斜杠插入菜单（正文里输入 /） ---- */
@@ -4111,7 +4166,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '2.84', at: '2026-12-01 10:05' };
+window.IVY_BUILD = { id: '2.85', at: '2026-12-01 10:20' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches
@@ -5595,7 +5650,7 @@ function renderShelf(){
   html += `<button class="side-hd sep has-new${nClosed ? ' closed' : ''}${((S.scope||'all')==='all' && !trashView && (S.view||'notes')==='notes') ? ' on' : ''}" data-act="scope-all"
       title="回到全部笔记">
       <span class="lb"><i class="caret" data-fold-notes aria-expanded="${nClosed ? 'false' : 'true'}"
-        title="${nClosed ? '展开笔记本列表' : '收起笔记本列表'}">&#9654;</i><span class="t">全部笔记</span></span>
+        title="${nClosed ? '展开笔记本列表' : '收起笔记本列表'}">&#9654;</i><span class="ico nb-ico">${ic('notebook')}</span><span class="t">全部笔记</span></span>
       <span class="n">${notes.length}</span>
       <span class="side-new" data-nbnew="1" role="button" tabindex="0" title="新建笔记本" aria-label="新建笔记本">${ic('folderPlus')}</span>
     </button>`;
@@ -5788,6 +5843,8 @@ function bindShelf(){
     if(a==='clear-tag'){ setScope('all'); }
     if(a==='toggle-tag-pills'){ S.tagPillsClosed = !S.tagPillsClosed; renderShelf(); save(); }
     if(a==='scope-all'){
+      // 左栏收成图标轨道时看不到笔记本树：这颗图标改成「挑笔记本」，直接把列表弹出来
+      if(!S.shelfOpen && window.innerWidth > 900){ openNbSwitcher(b); return; }
       // 已经在「全部笔记」里时，点标题本来什么都不会变（等于死点），
       // 这里就顺势当成折叠开关；窄屏还是老实回全部笔记，别打乱手机的返回路径
       const already = (S.scope||'all')==='all' && !S.listQuery && !trashView && S.view==='notes';
@@ -8518,15 +8575,42 @@ const FMT_GROUPS = [
    ['emoji','表情','插入表情符号']],
   [['help','?','Markdown 与快捷键一览']]
 ];
+/* 工具条右端那一排：视图模式 + 大纲 / 思维导图。以前都藏在右上角「更多」菜单里，
+   写东西时切来切去要开两次菜单，现在直接摆在工具条上，当前模式高亮 */
+const VIEW_SWITCH = [
+  ['live','预览','eye','预览：所见即所得'],
+  ['source','Markdown','code','Markdown：只看 / 改源码'],
+  ['split','双栏','columns','双栏：左边源码，右边实时预览'],
+  ['outline','大纲','outline','显示或隐藏右侧大纲'],
+  ['mind','思维导图','mind','把这篇笔记画成思维导图']
+];
 function renderFmtBar(){
   const bar = document.getElementById('fmtBar');
   if(!bar) return;
   // 每组包一层 .fmt-g：换行只在组之间发生，不会把「代码 / 表格」这种拆到两行去
+  const mode = curMode();
+  const olOn = document.body.classList.contains('ol-open');
   bar.innerHTML = FMT_GROUPS.map((g,gi)=>
     '<span class="fmt-g">' + (gi ? '<span class="fmt-sep"></span>' : '') +
     g.map(([k,label,tip])=>`<button data-fmt="${k}" title="${tip}">${k==='ai' ? ic('spark') : (k==='i' ? '<span class="fmt-ital">I</span>' : label)}</button>`).join('') +
     '</span>'
-  ).join('');
+  ).join('') +
+  '<span class="fmt-g fmt-view"><span class="fmt-sep"></span>' +
+  VIEW_SWITCH.map(([k,label,icon,tip])=>{
+    const on = k==='outline' ? olOn : (k==='mind' ? false : mode===k);
+    return `<button data-view="${k}" class="${on?'on':''}" title="${tip}" aria-pressed="${on?'true':'false'}">${ic(icon)}<span>${label}</span></button>`;
+  }).join('') +
+  '</span>';
+  bar.querySelectorAll('[data-view]').forEach(b=>{
+    b.onmousedown = e=>e.preventDefault();          // 别抢走正文里的选区
+    b.onclick = ()=>{
+      const k = b.dataset.view;
+      if(k==='mind'){ openMindMap(); return; }
+      if(k==='outline'){ toggleOutlinePanel(); renderFmtBar(); return; }
+      setMode(k);
+      renderFmtBar();                                // 高亮跟着模式走
+    };
+  });
   bar.querySelectorAll('[data-fmt]').forEach(b=>{
     b.onmousedown = e=>e.preventDefault();          // 别抢走正文里的选区
     b.onclick = ()=>{
@@ -17662,16 +17746,7 @@ function openNoteMenu(anchor){
   let pend = 0;
   try{ pend = n ? collectTodos().filter(t=>t.noteId===n.id && !t.done).length : 0; }catch(e){}
   popover(anchor, [
-    /* 一、显示方式 */
-    ['预览', curMode()==='live' ? '✓' : '', '', 'eye', ()=>setMode('live')],
-    ['Markdown', curMode()==='source' ? '✓' : '', '', 'code', ()=>setMode('source')],
-    ['双栏', curMode()==='split' ? '✓' : '', '', 'columns', ()=>setMode('split')],
-    '-',
-    /* 二、结构与视图 */
-    ['大纲', document.body.classList.contains('ol-open') ? '✓' : '', '', 'outline', ()=>toggleOutlinePanel()],
-    ['思维导图', '', '', 'mind', ()=>openMindMap()],
-    '-',
-    /* 三、这篇笔记放哪、钉不钉 */
+    /* 预览 / Markdown / 双栏 / 大纲 / 思维导图 已经挪到正文工具条右端，这里不再重复 */
     [(n && n.pinned) ? '取消置顶' : '置顶', (n && n.pinned) ? '✓' : '', '', 'pin', ()=>togglePin(S.active)],
     ['移动到笔记本', nb ? nb.name : '未归类', '', 'book', ()=>openMoveMenu(A())],
     '-',
@@ -17720,6 +17795,33 @@ function openMoveMenu(anchor, noteId){
       openNbDialog({ mode:'move', value:'新笔记本', onDone:(name, color)=>createNotebook(name, color, n) });
     }]
   ], { align:'left' });
+}
+/* 左栏收成图标轨道后看不到笔记本树：点「全部笔记」那颗图标，把笔记本列表弹出来让用户挑。
+   层级用全角空格缩进，和「移动到笔记本」菜单一致；当前所在的打勾。 */
+function openNbSwitcher(anchor){
+  const cur = S.scope || 'all';
+  const list = nbFlat();
+  const items = [
+    ['全部笔记', cur === 'all' ? '✓' : '', '', 'notebook', ()=>setScope('all')]
+  ];
+  list.forEach(x=>{
+    items.push([
+      '\u3000'.repeat(x.lv) + x.nb.name,
+      cur === 'nb:' + x.nb.id ? '✓' : '',
+      '',
+      'book',
+      ()=>setScope('nb:' + x.nb.id)
+    ]);
+  });
+  if(!list.length) items.push(['（还没有笔记本）', '', 'muted', 'book', null]);
+  if(liveNotes().filter(n=>!n.notebookId).length){
+    items.push(['未归类笔记', cur === 'loose' ? '✓' : '', '', 'minus', ()=>setScope('loose')]);
+  }
+  items.push('-');
+  items.push(['新建笔记本…', '', '', 'plus', ()=>{
+    openNbDialog({ mode:'create', value:'新笔记本', onDone:(name, color)=>createNotebook(name, color) });
+  }]);
+  popover(anchor, items, { align:'left' });
 }
 function openUserMenu(anchor){
   popover(anchor, [

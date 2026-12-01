@@ -1254,6 +1254,32 @@ body.ol-touch .ol-item{padding-top:6px;padding-bottom:6px}
 .fin-fsel:focus,.fin-fq:focus{border-color:rgb(var(--ivy)/.55);box-shadow:0 0 0 3px rgb(var(--ivy)/.1)}
 .fin-fclear{height:32px;padding:0 11px;border-radius:9px;font-size:12px;color:rgb(var(--muted));background:rgb(var(--sunken))}
 .fin-fclear:hover{background:rgb(var(--hover));color:rgb(var(--ink))}
+/* 分类筛选：原生 select 只能单选，换成带复选框的浮层（可勾多个） */
+.fin-msel{position:relative}
+.fin-mbtn{display:inline-flex;align-items:center;gap:6px;justify-content:space-between;text-align:left;cursor:pointer}
+.fin-mbtn .ms-tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto;min-width:0}
+.fin-mbtn .ms-cv{width:12px;height:12px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:rgb(var(--faint))}
+.fin-mbtn.on{background:rgb(var(--ivy-soft));color:rgb(var(--ink))}
+.fin-mpop{
+  position:absolute;left:0;top:calc(100% + 6px);z-index:70;width:216px;max-height:min(44vh,360px);overflow:auto;
+  padding:6px;border-radius:11px;background:rgb(var(--surface));border:.5px solid rgb(var(--line));
+  box-shadow:0 14px 34px rgb(0 0 0 / .15);
+}
+.fin-mpop[hidden]{display:none}
+/* 靠近页面底部时往上弹，免得被容器裁掉 */
+.fin-mpop.up{top:auto;bottom:calc(100% + 6px)}
+/* 滚动条细一点，别把右边那点空间吃掉 */
+.fin-mpop::-webkit-scrollbar{width:6px}
+.fin-mpop::-webkit-scrollbar-thumb{background:rgb(var(--ink)/.16);border-radius:3px}
+.fin-mpop .mp-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 6px;font-size:11px;color:rgb(var(--faint))}
+.fin-mpop .mp-acts{display:flex;gap:2px}
+.fin-mpop .mp-acts button{font-size:11px;padding:2px 6px;border-radius:6px;color:rgb(var(--muted))}
+.fin-mpop .mp-acts button:hover{background:rgb(var(--hover));color:rgb(var(--ink))}
+.fin-mpop .mp-grp{padding:7px 6px 2px;font-size:10.5px;color:rgb(var(--faint))}
+.fin-mpop .mp-item{display:flex;align-items:center;gap:7px;padding:6px 7px;border-radius:7px;font-size:12px;color:rgb(var(--ink-2));cursor:pointer;user-select:none}
+.fin-mpop .mp-item:hover{background:rgb(var(--hover));color:rgb(var(--ink))}
+.fin-mpop .mp-item input{width:13px;height:13px;flex:0 0 auto;accent-color:rgb(var(--ivy));margin:0}
+.fin-mpop .mp-item .mp-ic{flex:0 0 auto;width:15px;text-align:center}
 .fin-noresult{padding:26px 12px;text-align:center;font-size:12px;line-height:1.8;color:rgb(var(--muted))}
 .fin-noresult .fin-link{margin-left:6px}
 /* 分类管理 */
@@ -1376,6 +1402,9 @@ body.ol-touch .ol-item{padding-top:6px;padding-bottom:6px}
   /* 三个下拉并排一行（各占 1/3），搜索框单独一行撑满 */
   .fin-filters{gap:6px}
   .fin-fsel{flex:1 1 calc(33.33% - 6px);max-width:none;min-width:0;padding:0 4px;font-size:11.5px}
+  .fin-msel{flex:1 1 calc(33.33% - 6px);min-width:0}
+  .fin-mbtn{flex:1 1 auto;width:100%;max-width:none}
+  .fin-mpop{width:min(78vw,230px)}
   .fin-fq{flex:1 1 100%}
   .fin-export{margin-left:0}
   /* 手机上那两颗按钮收成图标，文字藏起来，避免和标题挤 */
@@ -4569,7 +4598,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '3.00', at: '2026-12-01 15:02' };
+window.IVY_BUILD = { id: '3.01', at: '2026-12-01 14:53' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches
@@ -18241,7 +18270,7 @@ function openNoteInfo(){
 /* ==================== 财务与资产 ==================== */
 /* 记账 + 物品资产（日均成本 / 折旧 / 回本进度）。
    数据全部存在 S.finance 里，跟着本地存储和云同步走，不依赖任何后端。 */
-const FIN_TABS = [['overview','概览'],['tx','流水'],['asset','物品'],['account','账户与分类']];
+const FIN_TABS = [['overview','概览'],['tx','记账'],['asset','物品'],['account','账户与分类']];
 let FIN_TAB = 'overview';
 let FIN_MONTH = '';          // 'YYYY-MM'，流水 / 概览用
 let FIN_EDIT = null;         // 正在编辑的流水 / 账户 / 物品
@@ -18748,12 +18777,27 @@ function finBindOverview(){
 }
 
 /* ---------- 流水 ---------- */
-/* 流水筛选：类型 / 分类 / 账户 / 关键词，只放内存里，切走再回来还在 */
-const FIN_FILTER = { type:'', cat:'', acc:'', q:'' };
+/* 流水筛选：类型 / 分类（可多选）/ 账户 / 关键词，只放内存里，切走再回来还在 */
+const FIN_FILTER = { type:'', cats:[], acc:'', q:'' };
+let FIN_CAT_POP = false;          // 分类下拉是否展开（重绘后要还原）
 const FIN_CAT_KIND = { kind:'expense' };   // 分类管理当前看哪一类
 function finFilterActive(){
   const f = FIN_FILTER;
-  return !!(f.type || f.cat || f.acc || (f.q || '').trim());
+  return !!(f.type || (f.cats && f.cats.length) || f.acc || (f.q || '').trim());
+}
+/* 分类筛选按钮上的文字：没选=全部分类，选一个=显示这个分类，多个=已选 n 个 */
+function finCatFilterLabel(){
+  const sel = Array.isArray(FIN_FILTER.cats) ? FIN_FILTER.cats : [];
+  if(!sel.length) return '全部分类';
+  if(sel.length === 1){
+    if(!sel[0]) return '未分类';
+    const c = finCat(sel[0]);
+    return c ? (c.icon || '📦') + ' ' + c.name : '全部分类';
+  }
+  return '已选 ' + sel.length + ' 个分类';
+}
+function finCatChecked(id){
+  return (Array.isArray(FIN_FILTER.cats) ? FIN_FILTER.cats : []).includes(id);
 }
 function finTxFiltered(){
   const f = FIN_FILTER, q = (f.q || '').trim().toLowerCase();
@@ -18761,7 +18805,10 @@ function finTxFiltered(){
     if(!t || !t.date) return false;
     if(finMonthOf(t.date) !== FIN_MONTH) return false;
     if(f.type && t.type !== f.type) return false;
-    if(f.cat && t.categoryId !== f.cat) return false;
+    if(Array.isArray(f.cats) && f.cats.length){
+      const cid = t.categoryId || '';
+      if(!f.cats.includes(cid)) return false;      // 勾了几个分类就只留这几个（'' = 未分类）
+    }
     if(f.acc && t.accountId !== f.acc && t.targetAccountId !== f.acc) return false;
     if(q){
       const c = finCat(t.categoryId), a = finAcc(t.accountId), tg = finAcc(t.targetAccountId);
@@ -18804,16 +18851,30 @@ function finTxHtml(){
       ${[['','全部类型'],['expense','支出'],['income','收入'],['transfer','转账']]
         .map(([k,l])=>`<option value="${k}"${f.type===k?' selected':''}>${l}</option>`).join('')}
     </select>
-    <select class="fin-fsel" id="finFCat" aria-label="按分类筛选">
-      <option value="">全部分类</option>
-      ${['expense','income'].map(k=>{
-        const sub = cats.filter(c=>c.kind === k);
-        if(!sub.length) return '';
-        return `<optgroup label="${k === 'income' ? '收入' : '支出'}">`
-          + sub.map(c=>`<option value="${c.id}"${f.cat===c.id?' selected':''}>${c.icon || '📦'} ${esc(c.name)}</option>`).join('')
-          + `</optgroup>`;
-      }).join('')}
-    </select>
+    <div class="fin-msel" id="finCatMs">
+      <button type="button" class="fin-fsel fin-mbtn${(Array.isArray(f.cats) && f.cats.length) ? ' on' : ''}" id="finFCatBtn"
+              aria-haspopup="true" aria-expanded="${FIN_CAT_POP ? 'true' : 'false'}" title="按分类筛选（可多选）">
+        <span class="ms-tx">${finCatFilterLabel()}</span>
+        <svg class="ms-cv" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="fin-mpop" id="finFCatPop"${FIN_CAT_POP ? '' : ' hidden'}>
+        <div class="mp-hd"><span>分类 · 可多选</span>
+          <span class="mp-acts">
+            <button type="button" data-catall="1">全选</button>
+            <button type="button" data-catnone="1">清空</button>
+          </span>
+        </div>
+        ${['expense','income'].map(k=>{
+          const sub = cats.filter(c=>c.kind === k);
+          if(!sub.length) return '';
+          return `<div class="mp-grp">${k === 'income' ? '收入' : '支出'}</div>`
+            + sub.map(c=>`<label class="mp-item"><input type="checkbox" data-cat="${c.id}"${finCatChecked(c.id) ? ' checked' : ''}>`
+              + `<span class="mp-ic">${c.icon || '📦'}</span><span>${esc(c.name)}</span></label>`).join('');
+        }).join('')}
+        <div class="mp-grp">其它</div>
+        <label class="mp-item"><input type="checkbox" data-cat=""${finCatChecked('') ? ' checked' : ''}><span class="mp-ic">❓</span><span>未分类</span></label>
+      </div>
+    </div>
     <select class="fin-fsel" id="finFAcc" aria-label="按账户筛选">
       <option value="">全部账户</option>
       ${accs.map(a=>`<option value="${a.id}"${f.acc===a.id?' selected':''}>${esc(a.name)}</option>`).join('')}
@@ -18890,12 +18951,11 @@ function finBindTx(){
   body.querySelectorAll('[data-fintx]').forEach(b=>b.onclick = ()=>openFinTxDialog(b.dataset.fintx));
   body.querySelectorAll('[data-finnew]').forEach(b=>b.onclick = ()=>openFinTxDialog(null));
   const ty = document.getElementById('finFType');
-  if(ty) ty.onchange = ()=>{ FIN_FILTER.type = ty.value; FIN_FILTER.cat = ''; finPaint(); };  // 换类型后旧分类可能不适用
-  const ct = document.getElementById('finFCat');
-  if(ct) ct.onchange = ()=>{ FIN_FILTER.cat = ct.value; finPaint(); };
+  if(ty) ty.onchange = ()=>{ FIN_FILTER.type = ty.value; FIN_FILTER.cats = []; finPaint(); };  // 换类型后旧分类可能不适用
+  bindFinCatMs();
   const ac = document.getElementById('finFAcc');
   if(ac) ac.onchange = ()=>{ FIN_FILTER.acc = ac.value; finPaint(); };
-  const clr = ()=>{ FIN_FILTER.type = ''; FIN_FILTER.cat = ''; FIN_FILTER.acc = ''; FIN_FILTER.q = ''; finPaint(); };
+  const clr = ()=>{ FIN_FILTER.type = ''; FIN_FILTER.cats = []; FIN_FILTER.acc = ''; FIN_FILTER.q = ''; FIN_CAT_POP = false; finPaint(); };
   const c1 = document.getElementById('finFClear'); if(c1) c1.onclick = clr;
   const c2 = document.getElementById('finFClear2'); if(c2) c2.onclick = clr;
   const ex = document.getElementById('finExport'); if(ex) ex.onclick = finExportCsv;
@@ -18910,6 +18970,71 @@ function finBindTx(){
     q.onkeydown = e=>{ if(e.key === 'Enter'){ e.preventDefault(); clearTimeout(timer); FIN_FILTER.q = q.value; repaint(true); } };
   }
 }
+
+/* ---------- 分类多选下拉 ----------
+   原生 <select> 只能单选，这里换成一组复选框的浮层：可以同时勾「餐饮 + 交通」，
+   勾完不关、接着勾；列表每勾一次就重绘，靠 FIN_CAT_POP 把浮层还原回来。 */
+let FIN_CAT_SCROLL = 0;
+function bindFinCatMs(){
+  const btn = document.getElementById('finFCatBtn');
+  const pop = document.getElementById('finFCatPop');
+  if(!btn || !pop) return;
+  const setOpen = (on)=>{
+    FIN_CAT_POP = on;
+    pop.hidden = !on;
+    btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+    if(!on) return;
+    // 按钮下面放不下就往上弹（内容区是 overflow:auto，往下会被裁）
+    pop.classList.remove('up');
+    const r = btn.getBoundingClientRect();
+    const host = document.getElementById('scroll');
+    const bottom = Math.min(window.innerHeight, host ? host.getBoundingClientRect().bottom : window.innerHeight);
+    const need = Math.min(window.innerHeight * 0.44, 360) + 14;
+    if(r.bottom + need > bottom && r.top - need > 0) pop.classList.add('up');
+  };
+  if(FIN_CAT_POP) setOpen(true);
+  pop.onscroll = ()=>{ FIN_CAT_SCROLL = pop.scrollTop; };
+  if(FIN_CAT_POP) pop.scrollTop = FIN_CAT_SCROLL;
+  btn.onclick = (e)=>{ e.preventDefault(); e.stopPropagation(); setOpen(pop.hidden); };
+
+  pop.querySelectorAll('input[data-cat]').forEach(cb=>{
+    cb.onchange = ()=>{
+      const id = cb.dataset.cat || '';
+      const set = new Set(Array.isArray(FIN_FILTER.cats) ? FIN_FILTER.cats : []);
+      if(cb.checked) set.add(id); else set.delete(id);
+      FIN_FILTER.cats = [...set];
+      finPaint();                       // 列表和按钮文字一起更新，浮层靠 FIN_CAT_POP 留着
+    };
+  });
+  const all = pop.querySelector('[data-catall]');
+  if(all) all.onclick = (e)=>{
+    e.preventDefault(); e.stopPropagation();
+    FIN_FILTER.cats = [...pop.querySelectorAll('input[data-cat]')].map(x=>x.dataset.cat || '');
+    finPaint();
+  };
+  const none = pop.querySelector('[data-catnone]');
+  if(none) none.onclick = (e)=>{
+    e.preventDefault(); e.stopPropagation();
+    FIN_FILTER.cats = [];
+    finPaint();
+  };
+}
+/* 点浮层外面 / 按 Esc 收起（只绑一次） */
+(function finCatOutside(){
+  const close = ()=>{
+    if(!FIN_CAT_POP) return;
+    FIN_CAT_POP = false;
+    const pop = document.getElementById('finFCatPop'); if(pop) pop.hidden = true;
+    const btn = document.getElementById('finFCatBtn'); if(btn) btn.setAttribute('aria-expanded', 'false');
+  };
+  document.addEventListener('click', (e)=>{
+    if(!FIN_CAT_POP) return;
+    const ms = document.getElementById('finCatMs');
+    if(ms && e.target && ms.contains(e.target)) return;
+    close();
+  }, true);
+  document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') close(); });
+})();
 
 /* ---------- 账户 ---------- */
 function finAccHtml(){
@@ -19199,7 +19324,7 @@ function openFinAccDialog(id){
     const del = ov.querySelector('#finAccDel');
     if(del) del.onclick = ()=>{
       if(FIN().txs.some(t=>t && (t.accountId === a.id || t.targetAccountId === a.id))){
-        toast('这个账户还有流水，先把它们改掉或删掉'); return;
+        toast('这个账户还有记账记录，先把它们改掉或删掉'); return;
       }
       if(!confirm('删除账户「' + a.name + '」？')) return;
       const i = FIN().accounts.findIndex(x=>x && x.id === a.id);

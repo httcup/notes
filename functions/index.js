@@ -6,7 +6,10 @@ export async function onRequest(context) {
   const { request, next } = context;
   const url = new URL(request.url);
   // HEAD 的 body 是空的（会算出空内容的哈希），所以只处理 GET
-  if (url.pathname !== '/' || request.method !== 'GET') return next();
+  // 注意：/index.html 也要管 —— Service Worker 导航时请求的是 /index.html 而不是 /，
+  // 漏掉它的话，SW 拿到的是没有注入的 HTML，还会把它缓存下来，按钮永远不出现。
+  const isHome = url.pathname === '/' || url.pathname === '/index.html';
+  if (!isHome || request.method !== 'GET') return next();
 
   const res = await next();
   if (!res.ok) return res;

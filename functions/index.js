@@ -19,9 +19,12 @@ export async function onRequest(context) {
     const ct = (res.headers.get('content-type') || '').toLowerCase();
     if (ct.includes('text/html')) {
       const html = new TextDecoder().decode(buf);
-      if (!html.includes('/blog-publish.js') && html.includes('</body>')) {
+      // 注意：页面里有 3 个 </body>，前两个在 JS 模板字符串里（导出 HTML / OPML），
+      // 必须插到最后一个，否则脚本会被塞进字符串，永远不会执行。
+      const at = html.lastIndexOf('</body>');
+      if (!html.includes('/blog-publish.js') && at > -1) {
         buf = new TextEncoder().encode(
-          html.replace('</body>', '<script src="/blog-publish.js" defer></script></body>')
+          html.slice(0, at) + '<script src="/blog-publish.js" defer></script>\n' + html.slice(at)
         );
       }
     }

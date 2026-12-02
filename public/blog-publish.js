@@ -52,7 +52,7 @@
   /* ---------------- UI ---------------- */
   var host = document.createElement('div');
   host.setAttribute('data-blog-publish', '');
-  host.style.cssText = 'position:fixed;z-index:88;right:16px;bottom:44px;';
+  host.style.cssText = 'position:fixed;z-index:8800;right:16px;bottom:44px;';
   if (window.innerWidth <= 720) host.style.bottom = 'calc(78px + env(safe-area-inset-bottom))';
 
   var root = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
@@ -106,7 +106,7 @@
   function closeModal() {
     if (modal && modal.parentNode) modal.parentNode.removeChild(modal);
     modal = null;
-    host.style.zIndex = '88';
+    host.style.zIndex = '8800';
   }
 
   function openModal(note, config) {
@@ -208,8 +208,13 @@
   }
 
   function mount() {
-    if (document.body) document.body.appendChild(host);
+    // 挂在 <html> 上：应用初始化时可能会重写 body.innerHTML，挂 body 会被冲掉
+    (document.body || document.documentElement).appendChild(host);
     root.querySelector('#publishBtn').addEventListener('click', onClick);
+    // 万一被重写掉了，过一会儿补回去（只在丢失时才动，开销可忽略）
+    setInterval(function () {
+      if (!host.isConnected) (document.body || document.documentElement).appendChild(host);
+    }, 1500);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);

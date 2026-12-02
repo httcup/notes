@@ -2549,7 +2549,13 @@ body.ol-flash .ol-mini{opacity:0;pointer-events:none}
 .ol-tip.show{opacity:1;transform:translateY(0);transition-delay:.16s}
 /* 触屏没有悬停，别让气泡在点按后残留 */
 @media (hover:none){ .ol-tip{display:none} }
-.outline-body{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:1px 1px 2px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.outline-body{
+  /* flex:1 + min-height:0 是关键：Safari 里 flex 子项的 min-height:auto 会取内容高度，
+     结果卡片被内容撑高、内部反而没有可滚区域 —— 手机上表现为「滑不动」 */
+  flex:1 1 auto;min-height:0;
+  overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:1px 1px 2px;
+  -webkit-overflow-scrolling:touch;touch-action:pan-y
+}
 .outline-body::-webkit-scrollbar{width:7px}
 .outline-body::-webkit-scrollbar-thumb{background:rgb(var(--ink)/.12);border-radius:7px;border:2px solid transparent;background-clip:content-box}
 .ol-item{
@@ -3974,9 +3980,13 @@ body.ol-flash .ol-mini{opacity:0;pointer-events:none}
   body.ol-hidden .ol-handle{display:none}
   /* 展开时卡片从右边滑出：顶部避开标签栏与工具条，底部避开 Home 手势条 */
   .outline{
-    right:6px;top:calc(94px + env(safe-area-inset-top));
+    right:6px;top:calc(94px + env(safe-area-inset-top, 0px));
     width:min(236px,78vw);
-    max-height:calc(100dvh - 118px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    /* vh 先兜底（所有浏览器都认），支持 dvh 的再用 dvh 覆盖；env() 给默认值，
+       否则老一点的 WebKit 会让整个 calc 失效、卡片被内容撑到屏幕外 */
+    max-height:calc(100vh - 130px);
+    max-height:calc(100dvh - 118px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    overflow:hidden;              /* 圆角裁干净，内容只走内部滚动 */
   }
   /* 抽屉头部：设置（底部浮条有齿轮）和「收起工作区」（点 Home 或点外面就能收）在手机上多余 */
   #btnSettings, #btnShelf{display:none}
@@ -4601,7 +4611,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '3.09', at: '2026-12-02 14:30' };
+window.IVY_BUILD = { id: '3.10', at: '2026-12-02 23:12' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches

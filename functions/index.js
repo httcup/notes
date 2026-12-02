@@ -11,7 +11,22 @@ export async function onRequest(context) {
   const res = await next();
   if (!res.ok) return res;
 
-  const buf = await res.arrayBuffer();
+  let buf = await res.arrayBuffer();
+
+  // 把「发布到博客」按钮挂到页面上。脚本本身是独立文件（public/blog-publish.js），
+  // 这里只加一行 <script>；万一匹配不到 </body> 就原样返回，不影响首页。
+  try {
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    if (ct.includes('text/html')) {
+      const html = new TextDecoder().decode(buf);
+      if (!html.includes('/blog-publish.js') && html.includes('</body>')) {
+        buf = new TextEncoder().encode(
+          html.replace('</body>', '<script src="/blog-publish.js" defer></script></body>')
+        );
+      }
+    }
+  } catch (e) { /* 注入失败就退回原样 */ }
+
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', buf));
   const hex = Array.from(digest).slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
   const etag = '"' + hex + '"';

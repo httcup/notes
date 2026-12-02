@@ -88,6 +88,19 @@ wrangler.toml          D1 绑定（仅本地开发与 d1 命令使用，构建�
 `POST /api/note` body `{ markdown, title, notebook, source, id }` → 把**已经转好的 Markdown** 直接写进「导入」笔记本，返回 `{ ok, noteId, title, notebook, noteUrl, chars }`。长图、截图、聊天里整理好的文字都走这里；不给 `id` 时按内容哈希幂等。
 
 > `/api/capture`（网页剪藏）、`/api/pdf`（PDF 转 Markdown）、`/api/note`（现成 Markdown 入库）是三条「往里写」的入口，其余接口都是往外读或全量同步。
+
+### 发布到博客
+
+`GET /api/blog`（需登录）→ `{ configured, repo, branch, allowed }`
+
+`POST /api/blog`（需登录）body `{ noteId, title, body, category, tags, slug }` → 把这篇笔记写成带 front matter 的 Markdown，提交到静态博客仓库的 `posts/<slug>.md`，返回 `{ ok, path, updated, url }`。
+
+- 只有主人账号（或 `BLOG_ALLOW` 名单里的账号）能发，其余账号 403。
+- `slug` 留空时按 `日期-标题` 生成，重复标题会覆盖同一个文件（等于更新那篇）。
+- 正文里的站内相对图片地址（`/api/media/...`）会自动补成绝对地址，否则博客域名下会 404。
+- 需要的环境变量：`GH_TOKEN`（必填，GitHub 细粒度令牌，只给博客仓库的 Contents: Read and write）、`GH_REPO`（默认 `httcup/pro`）、`GH_BRANCH`（默认 `main`）、`BLOG_ALLOW`（可选）。
+- 前端按钮在 `public/blog-publish.js`，由 `functions/index.js` 在首页注入一行 `<script>`；它只读 `localStorage` 里的登录态和当前笔记，**不修改应用本体**。
+
 > `mode=full` 抓到正文、`mode=link` 只存了标题/链接/分享文字；`via=direct`（网页直连）、`weibo-api`（微博官方移动端接口）、`reader`（第三方 Reader 兜底）、`link`（降级）；`format=json|form|text|query` 表示这次请求是怎么被解析的。请求加 `?debug=1` 会额外返回 `diag` 数组，记录每一路抓取的状态，线上排障用。
 
 抓取策略（踩过的坑）：

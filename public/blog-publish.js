@@ -67,17 +67,19 @@
   }
 
   /* ---------------- UI：只留弹窗，不再有悬浮按钮 ---------------- */
+  // 容器必须铺满屏幕且 pointer-events:none：
+  // 用 0×0 的话，shadow DOM 里的弹窗虽然能画出来，但点不中（命中测试被零尺寸裁掉）
   var host = document.createElement('div');
   host.setAttribute('data-blog-publish', '');
-  host.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;z-index:9500;';
+  host.style.cssText = 'position:fixed;inset:0;z-index:9500;pointer-events:none;';
 
   var root = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
   root.innerHTML =
     '<style>' +
-    ':host{all:initial;display:block;position:fixed;top:0;left:0;width:0;height:0;z-index:9500}' +
+    ':host{all:initial;display:block;position:fixed;inset:0;z-index:9500;pointer-events:none}' +
     '*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}' +
     '.mask{position:fixed;inset:0;background:rgba(20,20,22,.38);backdrop-filter:blur(2px);display:flex;' +
-    'align-items:center;justify-content:center;padding:20px;z-index:9999}' +
+    'align-items:center;justify-content:center;padding:20px;z-index:9999;pointer-events:auto}' +
     '.card{width:100%;max-width:380px;background:#fff;border-radius:16px;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,.28);' +
     'border:.5px solid rgba(0,0,0,.08)}' +
     'h3{margin:0 0 4px;font-size:15px;font-weight:600;color:#1c1f22}' +

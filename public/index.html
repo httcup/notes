@@ -4601,7 +4601,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '3.08', at: '2026-12-01 17:45' };
+window.IVY_BUILD = { id: '3.09', at: '2026-12-02 14:30' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches
@@ -21685,9 +21685,14 @@ function setAccountHtml(){
         <button class="set-btn" id="setSyncNow">立即同步</button></div>
       <div class="set-row"><div><div class="t">${isVip() ? 'VIP 会员' : '普通账号'}</div>
         <div class="d">${isVip()
-          ? '图片/文件可上传图床与云端，站内 AI 不限次数' + (SYNC.vipUntil ? ' · 有效期到 ' + vipDayText(SYNC.vipUntil) : ' · 长期有效')
-          : '图片只存本机，站内 AI 每天有基础额度；开通 VIP 可解锁不限次'}</div></div>
+          ? '图片/文件可上传图床与云端，站内 AI 不限次数，笔记可一键发布到博客' + (SYNC.vipUntil ? ' · 有效期到 ' + vipDayText(SYNC.vipUntil) : ' · 长期有效')
+          : '图片只存本机，站内 AI 每天有基础额度；开通 VIP 可解锁不限次与博客发布'}</div></div>
         ${isVip() ? '<span class="vip-chip">VIP</span>' : '<span class="vip-chip off">未开通</span>'}</div>
+      <div class="set-row"><div><div class="t">博客发布</div>
+        <div class="d" id="setBlogCfgDesc">${isVip()
+          ? '填自己的 GitHub 令牌与仓库，在「分享」里一键发布'
+          : 'VIP 功能：开通后可在「分享」里一键发布到自己的博客'}</div></div>
+        <button class="set-btn" id="setBlogCfg">配置</button></div>
       <div class="set-row"><div><div class="t">退出登录</div>
         <div class="d">退出时可选：笔记留在这台设备，或一起清空</div></div>
         <button class="set-btn danger" id="setLogout">退出</button></div>
@@ -22152,6 +22157,13 @@ function bindPane(tab){
     if(pw) pw.onclick = ()=>{ closeSettings(); openSyncPanel(); setTimeout(()=>{ const b = $('#pwToggle'); if(b) b.click(); }, 80); };
     const del = $('#setDel');
     if(del) del.onclick = ()=>{ closeSettings(); openSyncPanel(); setTimeout(()=>{ const b = $('#acctToggle'); if(b) b.click(); }, 80); };
+    const bc = $('#setBlogCfg');
+    if(bc) bc.onclick = ()=>openBlogCfgPanel();
+    // 配置状态异步补一行说明，不阻塞设置面板渲染
+    if($('#setBlogCfgDesc')) blogCfgFetch('GET').then(d=>{
+      const el = $('#setBlogCfgDesc');
+      if(el && d.configured) el.textContent = '已连接 ' + (d.repo || '') + (d.prefix ? ' · ' + d.prefix : '');
+    }).catch(()=>{});
   }
 
   if(tab === 'appearance'){
@@ -22478,6 +22490,112 @@ async function aiStream(payload, onText){
     if(onText) onText(all);
   }
   return all;
+}
+
+/* ---------- 发布到博客 · 用户自己的 GitHub 令牌（VIP 功能） ---------- */
+let BC_BUSY = false;
+async function blogCfgFetch(method, body){
+  const url = '/api/blog-config';
+  const opt = { method, headers: authHeaders(true) };
+  if(body) opt.body = JSON.stringify(body);
+  let r = await fetch(url, opt);
+  let d = await r.json().catch(()=>({}));
+  if(r.status === 401 && SYNC.token && SYNC.key){
+    if(await relogin()){
+      r = await fetch(url, opt);
+      d = await r.json().catch(()=>({}));
+    }
+  }
+  if(!r.ok){ const e = new Error(d.error || ('HTTP ' + r.status)); throw e; }
+  return d;
+}
+function closeBlogCfgPanel(){
+  const ov = $('#bcOv');
+  if(ov) ov.classList.remove('open');
+}
+function openBlogCfgPanel(){
+  if(!SYNC.token && !SYNC.key){ toast('先在「账号与云同步」里登录，再配置博客令牌'); return; }
+  let ov = $('#bcOv');
+  if(!ov){
+    ov = document.createElement('div');
+    ov.className = 'overlay'; ov.id = 'bcOv';
+    ov.innerHTML = `<div class="sheet">
+      <div class="sheet-head"><h3>博客发布设置</h3>
+        <button class="pa-btn" id="bcClose" title="关闭">${ic('x')}</button></div>
+      <p class="sheet-sub">用自己的 GitHub 令牌，把笔记发到自己的仓库。令牌加密存在服务端，浏览器只提交这一次；在 GitHub 上随时可以吊销。</p>
+      <label class="field"><span>GitHub 令牌（细粒度令牌推荐）</span>
+        <input id="bcToken" type="password" placeholder="github_pat_…" autocomplete="off" spellcheck="false"></label>
+      <label class="field"><span>目标仓库</span>
+        <input id="bcRepo" type="text" placeholder="用户名/仓库名，例如 httcup/pro" autocomplete="off" spellcheck="false"></label>
+      <label class="field"><span>分支</span>
+        <input id="bcBranch" type="text" placeholder="main" autocomplete="off" spellcheck="false"></label>
+      <div class="sheet-row">
+        <button class="btn-primary" id="bcSave">保存</button>
+        <button class="btn-ghost" id="bcClear" hidden>恢复站点默认</button>
+      </div>
+      <div class="sheet-status" id="bcState">读取配置中…</div>
+      <p class="sheet-sub" style="margin:12px 0 0">令牌需要 <b>Contents: Read and write</b> 权限，仓库只要选这一个。发布功能需 VIP，可在管理后台开通。</p>
+    </div>`;
+    ov.addEventListener('mousedown', e=>{ if(e.target === ov) closeBlogCfgPanel(); });
+    document.body.appendChild(ov);
+    ov.querySelector('#bcClose').onclick = closeBlogCfgPanel;
+    ov.querySelector('#bcSave').onclick = saveBlogCfg;
+    ov.querySelector('#bcClear').onclick = clearBlogCfg;
+  }
+  ov.classList.add('open');
+  blogCfgFetch('GET').then(d=>{
+    const st = $('#bcState');
+    if($('#bcRepo')) $('#bcRepo').value = d.repo || '';
+    if($('#bcBranch')) $('#bcBranch').value = d.branch || 'main';
+    if($('#bcToken')) $('#bcToken').value = '';
+    if($('#bcClear')) $('#bcClear').hidden = !d.configured;
+    if(st) st.textContent = d.configured
+      ? '当前：' + (d.repo || '') + '（' + (d.login || d.prefix || '') + '）· 令牌已加密保存，留空表示不更换'
+      : '当前未配置：发布时使用站点默认仓库。填好令牌即可改成自己的。';
+  }).catch(e=>{
+    const st = $('#bcState');
+    if(st) st.textContent = '读取失败：' + e.message;
+  });
+}
+async function saveBlogCfg(){
+  if(BC_BUSY) return;
+  const btn = $('#bcSave'), st = $('#bcState');
+  BC_BUSY = true;
+  if(btn){ btn.disabled = true; btn.textContent = '保存中…'; }
+  try{
+    const d = await blogCfgFetch('POST', {
+      token: ($('#bcToken').value || '').trim(),
+      repo: ($('#bcRepo').value || '').trim(),
+      branch: ($('#bcBranch').value || '').trim()
+    });
+    if(st) st.textContent = '已保存：' + d.repo + ' · ' + d.branch + '（' + (d.login || d.prefix || '') + '）';
+    if($('#bcToken')) $('#bcToken').value = '';
+    if($('#bcClear')) $('#bcClear').hidden = false;
+    const desc = $('#setBlogCfgDesc');
+    if(desc) desc.textContent = '已连接 ' + d.repo + (d.prefix ? ' · ' + d.prefix : '');
+    refreshVip(true);
+    toast('博客令牌已保存');
+  }catch(e){
+    if(st) st.textContent = '保存失败：' + e.message;
+    toast(e.message || '保存失败');
+  }finally{
+    BC_BUSY = false;
+    if(btn){ btn.disabled = false; btn.textContent = '保存'; }
+  }
+}
+async function clearBlogCfg(){
+  if(BC_BUSY) return;
+  BC_BUSY = true;
+  try{
+    const d = await blogCfgFetch('DELETE');
+    const st = $('#bcState');
+    if(st) st.textContent = '已恢复站点默认仓库。';
+    if($('#bcClear')) $('#bcClear').hidden = true;
+    const desc = $('#setBlogCfgDesc');
+    if(desc) desc.textContent = '已恢复站点默认仓库';
+    toast('已清除自己的令牌');
+  }catch(e){ toast(e.message || '清除失败'); }
+  finally{ BC_BUSY = false; }
 }
 
 /* ---------- 打开面板 ---------- */

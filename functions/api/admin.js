@@ -85,7 +85,17 @@ async function overview(env) {
       vip: true, vipUntil: 0, owner: true, self: true
     });
   }
+  // 用户自己的博客令牌配置：只给状态，不把任何令牌内容送到后台
+  let blogMap = new Map();
+  try {
+    const br = await env.DB.prepare('SELECT user_id, repo FROM blog_config').all();
+    blogMap = new Map((br.results || []).map((r) => [r.user_id, r]));
+  } catch (e) { /* 表还没建时不影响后台 */ }
+
   for (const a of accounts) {
+    const bc = blogMap.get(a.uid);
+    a.blogConfigured = !!bc;
+    a.blogRepo = bc ? String(bc.repo || '') : '';
     const n = notes.get(a.uid) || {};
     a.live = n.live || 0;
     a.trash = n.trash || 0;

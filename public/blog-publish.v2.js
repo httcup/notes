@@ -229,8 +229,16 @@
       })
       .then(function (cfg) {
         if (cfg.error) { notify(cfg.error); return; }
-        if (!cfg.configured) { notify('服务端还没配置 GH_TOKEN，先在 Cloudflare Pages 里加这个环境变量。'); return; }
-        if (!cfg.allowed) { notify('当前账号没有发布权限（只能主人账号发）。'); return; }
+        if (!cfg.allowed) {
+          notify(cfg.vip === false
+            ? '发布到博客是 VIP 功能，请联系站主在管理后台开通 VIP。'
+            : '当前账号没有发布权限。');
+          return;
+        }
+        if (!cfg.configured) {
+          notify('还没配置 GitHub 令牌：去「设置 → 账户 → 博客发布」填自己的令牌和仓库。');
+          return;
+        }
         openModal(note, cfg);
       })
       .catch(function () { notify('连不上发布接口。'); });

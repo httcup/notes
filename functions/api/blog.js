@@ -1,20 +1,24 @@
 // /api/blog —— 把「随手笔记」里的一篇笔记发布到静态博客仓库
 //
-//   GET  /api/blog           （需登录）→ { configured, repo, branch, allowed }
-//   POST /api/blog           （需登录）
+//   GET  /api/blog           （需登录）→ { configured, repo, branch, allowed, vip, usingSelfToken }
+//   POST /api/blog           （需登录，VIP）
 //        body { noteId, title, body, category, tags, date, summary, slug }
 //        date / summary 选填：date 传 YYYY-MM-DD 可补发旧笔记，summary 留空则自动截正文
 //        → 在 posts/<slug>.md 写入带 front matter 的 Markdown
 //
-// 需要的环境变量（Cloudflare Pages → Settings → Environment variables）：
-//   GH_TOKEN   必填。GitHub 细粒度令牌，只给 httcup/pro 的 Contents: Read and write
+// 权限：VIP 功能。主人账号天然是 VIP；其它账号由后台开通。
+// 令牌：优先用本人在 /api/blog-config 里填的 GitHub 令牌与仓库；没填才回退到站点全局配置。
+//
+// 站点级回退环境变量（Cloudflare Pages → Settings → Environment variables）：
+//   GH_TOKEN   站点全局令牌，只给默认仓库的 Contents: Read and write
 //   GH_REPO    可选，默认 httcup/pro
 //   GH_BRANCH  可选，默认 main
-//   BLOG_ALLOW 可选，允许发布的账号（uid 或账号名，逗号分隔）；不填则只允许主人账号
+//   BLOG_ALLOW 可选，额外放行的账号（uid 或账号名，逗号分隔）；VIP 不受它限制
 //
 // 为什么在服务端做：令牌不能落到浏览器里；顺带把相对图片地址补成绝对地址。
 
-import { json, preflight, currentUser, adminUid } from '../_lib.js';
+import { json, preflight, currentUser, vipState, adminUid } from '../_lib.js';
+import { getBlogConfig } from '../_blogcfg.js';
 
 const MAX_BODY = 400000;
 const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
@@ -100,11 +104,11 @@ function buildMarkdown({ title, body, category, tags, date, summary, origin }) {
   return fm.join('\n') + '\n' + content + '\n';
 }
 
-async function gh(env, path, init) {
-  const res = await fetch('https://api.github.com/repos/' + repoOf(env) + path, {
+async function gh(token, repo, path, init) {
+  const res = await fetch('https://api.github.com/repos/' + repo + path, {
     ...init,
     headers: {
-      authorization: 'Bearer ' + env.GH_TOKEN,
+      authorization: 'Bearer ' + token,
       accept: 'application/vnd.github+json',
       'user-agent': 'notes-blog-publisher',
       'content-type': 'application/json',
@@ -114,6 +118,17 @@ async function gh(env, path, init) {
   return res;
 }
 
+// 仓库 → GitHub Pages 文章地址；支持 owner.github.io 这种用户站点仓库
+function postUrl(repo, slug) {
+  const parts = String(repo || '').split('/');
+  const owner = parts[0] || '';
+  const name = parts[1] || '';
+  const base = name === owner + '.github.io'
+    ? 'https://' + owner + '.github.io/'
+    : 'https://' + owner + '.github.io/' + name + '/';
+  return base + 'post.html?p=' + encodeURIComponent(slug);
+}
+
 export async function onRequest({ request, env }) {
   if (request.method === 'OPTIONS') return preflight();
 
@@ -121,23 +136,43 @@ export async function onRequest({ request, env }) {
   if (!user) return json({ error: '请先登录' }, 401);
 
   const uid = String(user.uid || '').toLowerCase();
+  const vs = await vipState(env, user.uid);
   const allow = String(env.BLOG_ALLOW || '').split(/[,，\s]+/).filter(Boolean).map((s) => s.toLowerCase());
-  const allowed = allow.length
-    ? allow.includes(uid) || allow.includes(String(user.name || '').toLowerCase())
-    : uid === String(adminUid(env)).toLowerCase();
+  const allowed = !!vs.vip || allow.includes(uid) || allow.includes(String(user.name || '').toLowerCase());
+
+  // 本人令牌优先。只有主人账号能沿用站点全局令牌；
+  // 其它 VIP 必须填自己的，避免把别人的文章写进站主的博客。
+  const mine = await getBlogConfig(env, user.uid);
+  const isOwner = uid === String(adminUid(env)).toLowerCase();
+  const token = mine ? mine.token : (isOwner ? String(env.GH_TOKEN || '') : '');
+  const repo = mine && mine.repo ? mine.repo : repoOf(env);
+  const branch = mine && mine.branch ? mine.branch : branchOf(env);
 
   if (request.method === 'GET') {
     return json({
-      configured: !!env.GH_TOKEN,
-      repo: repoOf(env),
-      branch: branchOf(env),
-      allowed
+      configured: !!token,
+      repo,
+      branch,
+      allowed,
+      vip: !!vs.vip,
+      vipUntil: vs.until || 0,
+      usingSelfToken: !!mine
     });
   }
 
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
-  if (!env.GH_TOKEN) return json({ error: '还没配置 GH_TOKEN（Cloudflare Pages 环境变量）' }, 503);
-  if (!allowed) return json({ error: '这个账号没有发布权限' }, 403);
+  if (!allowed) {
+    return json({
+      ok: false,
+      error: '发布到博客是 VIP 功能，当前账号还没开通。请联系站主在管理后台开通 VIP。'
+    });
+  }
+  if (!token) {
+    return json({
+      ok: false,
+      error: '还没配置 GitHub 令牌：去「设置 → 账户 → 博客发布」填自己的令牌和仓库。'
+    });
+  }
 
   let data = {};
   try { data = await request.json(); } catch (e) {}
@@ -177,7 +212,7 @@ export async function onRequest({ request, env }) {
   try {
     // 已存在就带上 sha 做更新
     let sha;
-    const head = await gh(env, '/contents/' + encodeURI(path) + '?ref=' + encodeURIComponent(branchOf(env)), { method: 'GET' });
+    const head = await gh(token, repo, '/contents/' + encodeURI(path) + '?ref=' + encodeURIComponent(branch), { method: 'GET' });
     if (head.ok) {
       const j = await head.json();
       sha = j && j.sha;
@@ -186,12 +221,12 @@ export async function onRequest({ request, env }) {
       return json({ ok: false, error: '读仓库失败（' + head.status + '）：' + t.slice(0, 200) });
     }
 
-    const put = await gh(env, '/contents/' + encodeURI(path), {
+    const put = await gh(token, repo, '/contents/' + encodeURI(path), {
       method: 'PUT',
       body: JSON.stringify({
         message: (sha ? 'post: 更新《' : 'post: 发布《') + title + '》（来自随手笔记）',
         content: b64utf8(markdown),
-        branch: branchOf(env),
+        branch,
         ...(sha ? { sha } : {})
       })
     });
@@ -208,10 +243,11 @@ export async function onRequest({ request, env }) {
     return json({
       ok: true,
       path,
+      repo,
       updated: !!sha,
       title,
       date,
-      url: 'https://httcup.github.io/pro/post.html?p=' + encodeURIComponent(slug)
+      url: postUrl(repo, slug)
     });
   } catch (e) {
     return json({ error: String((e && e.message) || e) }, 500);

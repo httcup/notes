@@ -89,17 +89,42 @@ wrangler.toml          D1 绑定（仅本地开发与 d1 命令使用，构建�
 
 > `/api/capture`（网页剪藏）、`/api/pdf`（PDF 转 Markdown）、`/api/note`（现成 Markdown 入库）是三条「往里写」的入口，其余接口都是往外读或全量同步。
 
-### 发布到博客
+### 发布到博客（VIP 功能）
 
-`GET /api/blog`（需登录）→ `{ configured, repo, branch, allowed }`
+`GET /api/blog`（需登录）→ `{ configured, repo, branch, allowed, vip, vipUntil, usingSelfToken }`
 
-`POST /api/blog`（需登录）body `{ noteId, title, body, category, tags, slug }` → 把这篇笔记写成带 front matter 的 Markdown，提交到静态博客仓库的 `posts/<slug>.md`，返回 `{ ok, path, updated, url }`。
+`POST /api/blog`（需登录、**VIP**）body `{ noteId, title, body, category, tags, date, summary, slug }` → 把这篇笔记写成带 front matter 的 Markdown，提交到 GitHub 仓库的 `posts/<slug>.md`，返回 `{ ok, path, repo, updated, url }`。
 
-- 只有主人账号（或 `BLOG_ALLOW` 名单里的账号）能发，其余账号 403。
+- **权限**：VIP 才能发布。主人账号天然是 VIP；其它账号由管理后台开通。非 VIP 返回 403，并在弹窗里提示去找站主开通。`BLOG_ALLOW` 可以额外放行少数账号（uid 或账号名，逗号分隔），不受 VIP 限制。
+- **令牌**：优先用本人在设置里填的 GitHub 令牌 + 仓库。**只有主人账号**没填时才回退到站点全局的 `GH_TOKEN` / `GH_REPO` / `GH_BRANCH`；其它 VIP 必须填自己的，不会把文章写进站主的仓库。
+- `date` / `summary` 选填。日期写 `YYYY-MM-DD` 可补发旧笔记，非法值回落今天；摘要留空则自动截正文第一段。
 - `slug` 留空时按 `日期-标题` 生成，重复标题会覆盖同一个文件（等于更新那篇）。
 - 正文里的站内相对图片地址（`/api/media/...`）会自动补成绝对地址，否则博客域名下会 404。
-- 需要的环境变量：`GH_TOKEN`（必填，GitHub 细粒度令牌，只给博客仓库的 Contents: Read and write）、`GH_REPO`（默认 `httcup/pro`）、`GH_BRANCH`（默认 `main`）、`BLOG_ALLOW`（可选）。
-- 前端按钮在 `public/blog-publish.js`，由 `functions/index.js` 在首页注入一行 `<script>`；它只读 `localStorage` 里的登录态和当前笔记，**不修改应用本体**。
+- 站点级回退环境变量：`GH_TOKEN`、`GH_REPO`（默认 `httcup/pro`）、`GH_BRANCH`（默认 `main`）、`BLOG_ALLOW`（可选）。
+- 前端入口在右上角「分享」菜单最后一项；脚本是 `public/blog-publish.v2.js`（直接写在 `public/index.html` 尾部引用，不走函数注入）。它只读 `localStorage` 里的登录态和当前笔记，**不修改应用本体**。
+
+#### 用户自己的令牌：/api/blog-config
+
+| 方法 | 作用 |
+| --- | --- |
+| `GET /api/blog-config` | 看是否已配置、仓库、分支、令牌前缀（**不返回明文**） |
+| `POST /api/blog-config` body `{ token, repo, branch }` | 先实测令牌身份与仓库写权限，通过后加密保存 |
+| `DELETE /api/blog-config` | 删除自己的配置，回退到站点默认 |
+
+令牌用 AES-GCM 加密存进 D1 的 `blog_config` 表，密钥由 `IVY_SECRET` 派生（`schema-v22.sql`）。浏览器只在保存时提交一次明文；后台也只能看到「已配置 + 仓库名」，看不到令牌。
+
+#### 给新用户开通发布的完整步骤
+
+1. **建账号**：打开 `https://n.139t.cn/admin` → 顶部「创建账号」，或在「开放注册」开启时让用户自己在笔记里注册。
+2. **开 VIP**：在后台该账号那一行点 `VIP` → 填天数 → 设为 VIP。主人账号不需要，天生永久 VIP。
+3. **用户填令牌**：用户用自己的账号登录笔记 → 设置 → 账户 → **博客发布** → 配置，填：
+   - GitHub 令牌：在 GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** 生成；Repository access 只选自己的博客仓库；Permissions → **Contents: Read and write**；Expiration 可设永久。
+   - 目标仓库：`用户名/仓库名`，例如 `httcup/pro`。
+   - 分支：`main`（默认）。
+   - 保存时会实测令牌，失败会直接说明原因（令牌无效 / 仓库打不开 / 只有读权限）。
+4. **发布**：用户打开任意笔记 → 右上角「分享」→「发布到博客」→ 确认标题/分类/标签/日期/摘要 → 发布。重复发布同一标题会更新同一篇。
+
+> 后台账号列表里的「博客」小标签表示该账号已配置自己的令牌；点 VIP 弹窗会列出 VIP 权益（含博客发布）。
 
 > `mode=full` 抓到正文、`mode=link` 只存了标题/链接/分享文字；`via=direct`（网页直连）、`weibo-api`（微博官方移动端接口）、`reader`（第三方 Reader 兜底）、`link`（降级）；`format=json|form|text|query` 表示这次请求是怎么被解析的。请求加 `?debug=1` 会额外返回 `diag` 数组，记录每一路抓取的状态，线上排障用。
 
@@ -233,6 +258,8 @@ curl -X POST 'https://n.139t.cn/api/note' \
 ```bash
 wrangler d1 create ivynote          # 已创建，id 见 wrangler.toml
 wrangler d1 execute ivynote --remote --file=schema.sql
+# 后续增量迁移，按版本号依次执行（已执行过的跳过）：
+# wrangler d1 execute ivynote --remote --file=schema-v22.sql   # 用户级博客令牌
 ```
 
 ### 2. Pages 项目

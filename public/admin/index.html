@@ -424,6 +424,9 @@
       var vip = a.vip
         ? ' <span class="tag vip">VIP · ' + ((a.owner || !a.vipUntil) ? '永久' : esc(fmtDay(a.vipUntil))) + '</span>'
         : '';
+      var blog = a.blogConfigured
+        ? ' <span class="tag" title="' + esc(a.blogRepo || '已配置') + '">博客</span>'
+        : '';
       var ops = '<button class="mini" data-open="' + esc(a.uid) + '">查看</button>';
       if(!a.self){
         ops += '<button class="mini" data-vip="' + esc(a.uid) + '">' + (a.vip ? 'VIP·改' : 'VIP') + '</button>';
@@ -438,7 +441,7 @@
       }
       var trash = a.trash ? ' · 回收站 ' + a.trash : '';
       return '<div class="row">' +
-        '<div class="who"><b>' + esc(a.name) + ' ' + status + vip + self + '</b><i>' + esc(a.uid) + '</i></div>' +
+        '<div class="who"><b>' + esc(a.name) + ' ' + status + vip + blog + self + '</b><i>' + esc(a.uid) + '</i></div>' +
         '<div class="num c-notes">' + a.live + trash + '<s>' + a.notebooks + ' 个笔记本</s></div>' +
         '<div class="num c-size">' + fmtBytes(a.bytes) + '<s>' + (a.feed ? '已开订阅' : '未订阅') + '</s></div>' +
         '<div class="num c-time">' + esc(fmtTime(a.lastAt || a.createdAt)) + '<s>' + (a.disabled ? '停用于 ' + fmtTime(a.disabledAt) : '') + '</s></div>' +
@@ -580,7 +583,7 @@
         '<div class="dlg-b">' +
           '「' + esc(a.name) + '」' + (active ? '当前是 VIP，有效期到 <b>' + esc(fmtDay(a.vipUntil)) + '</b>。' : '目前不是 VIP。') +
           '<div style="margin-top:10px;padding:9px 11px;border-radius:10px;background:#faf9f4;border:1px solid var(--line);font-size:13px;line-height:1.75">' +
-            '<b>VIP 权益</b><br>· 图片 / 文件上传到图床与云端<br>· 站内 AI 不限次数（用自己的接口本来就不限）' +
+            '<b>VIP 权益</b><br>· 图片 / 文件上传到图床与云端<br>· 站内 AI 不限次数（用自己的接口本来就不限）<br>· 一键把笔记发布到自己的 GitHub Pages 博客（自己填令牌）' +
           '</div>' +
           '<div style="margin-top:12px;display:flex;align-items:center;gap:8px">' +
             '<input type="number" id="vipDays" value="30" min="1" max="3650" style="width:96px;height:34px;padding:0 10px;border:1px solid var(--line);border-radius:9px">' +

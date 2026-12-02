@@ -71,15 +71,15 @@
   // 用 0×0 的话，shadow DOM 里的弹窗虽然能画出来，但点不中（命中测试被零尺寸裁掉）
   var host = document.createElement('div');
   host.setAttribute('data-blog-publish', '');
-  host.style.cssText = 'position:fixed;inset:0;z-index:9500;pointer-events:none;';
+  host.style.cssText = 'position:fixed;inset:0;z-index:9500;display:none;';
 
   var root = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
   root.innerHTML =
     '<style>' +
-    ':host{all:initial;display:block;position:fixed;inset:0;z-index:9500;pointer-events:none}' +
+    ':host{all:initial;display:block;position:fixed;inset:0;z-index:9500}' +
     '*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}' +
     '.mask{position:fixed;inset:0;background:rgba(20,20,22,.38);backdrop-filter:blur(2px);display:flex;' +
-    'align-items:center;justify-content:center;padding:20px;z-index:9999;pointer-events:auto}' +
+    'align-items:center;justify-content:center;padding:20px;z-index:9999}' +
     '.card{width:100%;max-width:380px;background:#fff;border-radius:16px;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,.28);' +
     'border:.5px solid rgba(0,0,0,.08)}' +
     'h3{margin:0 0 4px;font-size:15px;font-weight:600;color:#1c1f22}' +
@@ -117,6 +117,7 @@
   function closeModal() {
     if (modal && modal.parentNode) modal.parentNode.removeChild(modal);
     modal = null;
+    host.style.display = 'none';
   }
 
   function openModal(note, config) {
@@ -142,6 +143,7 @@
       '<div class="foot"><button class="ghost" id="bp-cancel">取消</button><button class="go" id="bp-go">发布</button></div>' +
       '</div>';
     // 必须挂进 shadow root，否则拿不到上面的样式
+    host.style.display = 'block';
     root.appendChild(m);
     modal = m;
 

@@ -183,7 +183,7 @@ export async function onRequest({ request, env }) {
       sha = j && j.sha;
     } else if (head.status !== 404) {
       const t = await head.text();
-      return json({ error: '读仓库失败（' + head.status + '）：' + t.slice(0, 200) }, 502);
+      return json({ ok: false, error: '读仓库失败（' + head.status + '）：' + t.slice(0, 200) });
     }
 
     const put = await gh(env, '/contents/' + encodeURI(path), {
@@ -196,7 +196,14 @@ export async function onRequest({ request, env }) {
       })
     });
     const out = await put.json().catch(() => ({}));
-    if (!put.ok) return json({ error: '写入失败（' + put.status + '）：' + (out.message || '') }, 502);
+    // 用 200 返回业务错误：Cloudflare 会把 502 的响应体清空，前端就只剩一句「HTTP 502」
+    if (!put.ok) {
+      const msg = out.message || '';
+      const hint = put.status === 403 || put.status === 404
+        ? '（令牌没有写权限，需要 Contents: Read and write）'
+        : '';
+      return json({ ok: false, error: '写入失败（' + put.status + '）：' + msg + hint });
+    }
 
     return json({
       ok: true,

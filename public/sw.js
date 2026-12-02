@@ -194,6 +194,9 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
+  // 发布到博客的脚本不接管：改了要立刻生效，不能被缓存卡住
+  if (url.pathname.indexOf('/blog-publish') === 0) return;
+
   // 只缓存确实是静态资源的那些后缀，避免误伤
   if (!/\.(?:js|mjs|css|png|jpe?g|webp|gif|svg|ico|woff2?|ttf|webmanifest|json|txt)$/i.test(url.pathname)
       && url.pathname !== '/apple-touch-icon.png') return;

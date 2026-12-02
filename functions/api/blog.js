@@ -2,7 +2,8 @@
 //
 //   GET  /api/blog           （需登录）→ { configured, repo, branch, allowed }
 //   POST /api/blog           （需登录）
-//        body { noteId, title, body, category, tags, slug }
+//        body { noteId, title, body, category, tags, date, summary, slug }
+//        date / summary 选填：date 传 YYYY-MM-DD 可补发旧笔记，summary 留空则自动截正文
 //        → 在 posts/<slug>.md 写入带 front matter 的 Markdown
 //
 // 需要的环境变量（Cloudflare Pages → Settings → Environment variables）：
@@ -79,14 +80,14 @@ function absolutize(md, origin) {
   return String(md || '').replace(/(\]\()(\/[^)\s]+)/g, (m, a, p) => a + origin + p);
 }
 
-function buildMarkdown({ title, body, category, tags, date, origin }) {
+function buildMarkdown({ title, body, category, tags, date, summary, origin }) {
   const fm = [
     '---',
     'title: ' + yamlValue(title),
     'date: ' + date,
     'category: ' + yamlValue(category || '随笔'),
     'tags: [' + (tags || []).map(yamlValue).join(', ') + ']',
-    'summary: ' + yamlValue(makeSummary(body))
+    'summary: ' + yamlValue(summary || makeSummary(body))
   ];
   fm.push('---', '');
 
@@ -147,7 +148,19 @@ export async function onRequest({ request, env }) {
   if (!body) return json({ error: '正文是空的' }, 400);
 
   const now = new Date(Date.now() + 8 * 3600e3); // 北京时间
-  const date = now.toISOString().slice(0, 10);
+  const today = now.toISOString().slice(0, 10);
+  // 发布日期可选：传了合法日期就用它（补发旧笔记时用），否则用今天
+  let date = str(data.date, 20).trim().replace(/\//g, '-');
+  if (!/^\d{4}-\d{1,2}-\d{1,2}$/.test(date)) {
+    date = today;
+  } else {
+    const [y, m, d] = date.split('-');
+    const pad = (v) => String(v).padStart(2, '0');
+    const guess = y + '-' + pad(m) + '-' + pad(d);
+    date = isNaN(new Date(guess + 'T00:00:00Z').getTime()) ? today : guess;
+  }
+  // 摘要可选：留空则自动截取正文开头
+  const summary = str(data.summary, 300).trim().replace(/\s+/g, ' ');
   const tags = String(data.tags == null ? '' : data.tags)
     .split(/[,，、#\s]+/).map((s) => s.trim()).filter(Boolean).slice(0, 8);
   const category = str(data.category, 40).trim();
@@ -159,7 +172,7 @@ export async function onRequest({ request, env }) {
   }
   const path = 'posts/' + slug + '.md';
   const origin = new URL(request.url).origin;
-  const markdown = buildMarkdown({ title, body, category, tags, date, origin });
+  const markdown = buildMarkdown({ title, body, category, tags, date, summary, origin });
 
   try {
     // 已存在就带上 sha 做更新

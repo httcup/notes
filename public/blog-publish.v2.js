@@ -67,43 +67,51 @@
   }
 
   /* ---------------- UI：只留弹窗，不再有悬浮按钮 ---------------- */
-  // 容器必须铺满屏幕且 pointer-events:none：
-  // 用 0×0 的话，shadow DOM 里的弹窗虽然能画出来，但点不中（命中测试被零尺寸裁掉）
+  // 不用 Shadow DOM：host 做 fixed 定位时，内部弹窗的命中测试会失效（按钮看得见点不动）。
+  // 改成普通 DOM + #bp-root 前缀样式，作用域照样隔离，交互就是正常网页行为。
   var host = document.createElement('div');
+  host.id = 'bp-root';
   host.setAttribute('data-blog-publish', '');
   host.style.cssText = 'position:fixed;inset:0;z-index:9500;display:none;';
 
-  var root = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
-  root.innerHTML =
-    '<style>' +
-    ':host{all:initial;display:block;position:fixed;inset:0;z-index:9500}' +
-    '*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}' +
-    '.mask{position:fixed;inset:0;background:rgba(20,20,22,.38);backdrop-filter:blur(2px);display:flex;' +
-    'align-items:center;justify-content:center;padding:20px;z-index:9999}' +
-    '.card{width:100%;max-width:380px;background:#fff;border-radius:16px;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,.28);' +
-    'border:.5px solid rgba(0,0,0,.08)}' +
-    'h3{margin:0 0 4px;font-size:15px;font-weight:600;color:#1c1f22}' +
-    'p.sub{margin:0 0 16px;font-size:12px;color:#8b929a;line-height:1.6}' +
-    'label{display:block;font-size:11.5px;color:#8b929a;margin:0 0 5px}' +
-    'label em{font-style:normal;color:#b8bec6;margin-left:4px;font-size:10.5px}' +
-    'input,textarea{width:100%;padding:0 10px;border:1px solid #e3e6ea;border-radius:9px;font-size:13px;' +
-    'color:#1c1f22;background:#fbfbfc;outline:none;font-family:inherit}' +
-    'input{height:34px}' +
-    'textarea{height:56px;padding:8px 10px;line-height:1.55;resize:vertical}' +
-    'input:focus,textarea:focus{border-color:#3f7a5b;background:#fff}' +
-    '.row{display:flex;gap:10px;margin-bottom:11px}.row>div{flex:1;min-width:0}' +
-    '.foot{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}' +
-    'button.ghost{height:34px;padding:0 14px;border-radius:9px;border:1px solid #e3e6ea;background:#fff;color:#5a6169;font-size:13px;cursor:pointer}' +
-    'button.go{height:34px;padding:0 16px;border-radius:9px;border:0;background:#2f6f52;color:#fff;font-size:13px;cursor:pointer}' +
-    'button.go:disabled{opacity:.6;cursor:default}' +
-    '.msg{margin-top:12px;font-size:12px;line-height:1.7;color:#8b929a;word-break:break-all}' +
-    '.msg.err{color:#c0392b}.msg.ok{color:#2f6f52}' +
-    'a{color:#2f6f52}' +
-    '@media (prefers-color-scheme:dark){' +
-    '.card{background:#1d2023;border-color:rgba(255,255,255,.1)}h3{color:#eceef0}' +
-    'input{background:#25292d;border-color:#333940;color:#e6e8ea}' +
-    'button.ghost{background:#25292d;border-color:#333940;color:#c3c8cd}}' +
-    '</style>';
+  var root = host;
+
+  function injectCSS() {
+    if (document.getElementById('bp-style')) return;
+    var st = document.createElement('style');
+    st.id = 'bp-style';
+    st.textContent = [
+      '#bp-root{position:fixed;inset:0;z-index:9500;display:none}',
+      '#bp-root *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}',
+      '#bp-root .mask{position:fixed;inset:0;background:rgba(20,20,22,.38);display:flex;align-items:center;justify-content:center;padding:20px;z-index:9999}',
+      '#bp-root .card{width:100%;max-width:380px;background:#fff;border-radius:16px;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,.28);border:.5px solid rgba(0,0,0,.08)}',
+      '#bp-root h3{margin:0 0 4px;font-size:15px;font-weight:600;color:#1c1f22}',
+      '#bp-root p.sub{margin:0 0 16px;font-size:12px;color:#8b929a;line-height:1.6}',
+      '#bp-root label{display:block;font-size:11.5px;color:#8b929a;margin:0 0 5px}',
+      '#bp-root label em{font-style:normal;color:#b8bec6;margin-left:4px;font-size:10.5px}',
+      '#bp-root input,#bp-root textarea{width:100%;padding:0 10px;border:1px solid #e3e6ea;border-radius:9px;font-size:13px;color:#1c1f22;background:#fbfbfc;outline:none;font-family:inherit}',
+      '#bp-root input{height:34px}',
+      '#bp-root textarea{height:56px;padding:8px 10px;line-height:1.55;resize:vertical}',
+      '#bp-root input:focus,#bp-root textarea:focus{border-color:#3f7a5b;background:#fff}',
+      '#bp-root .row{display:flex;gap:10px;margin-bottom:11px}',
+      '#bp-root .row>div{flex:1;min-width:0}',
+      '#bp-root .foot{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}',
+      '#bp-root button.ghost{height:34px;padding:0 14px;border-radius:9px;border:1px solid #e3e6ea;background:#fff;color:#5a6169;font-size:13px;cursor:pointer}',
+      '#bp-root button.go{height:34px;padding:0 16px;border-radius:9px;border:0;background:#2f6f52;color:#fff;font-size:13px;cursor:pointer}',
+      '#bp-root button.go:disabled{opacity:.6;cursor:default}',
+      '#bp-root .msg{margin-top:12px;font-size:12px;line-height:1.7;color:#8b929a;word-break:break-all}',
+      '#bp-root .msg.err{color:#c0392b}',
+      '#bp-root .msg.ok{color:#2f6f52}',
+      '#bp-root a{color:#2f6f52}',
+      '@media (prefers-color-scheme:dark){',
+      '#bp-root .card{background:#1d2023;border-color:rgba(255,255,255,.1)}',
+      '#bp-root h3{color:#eceef0}',
+      '#bp-root input,#bp-root textarea{background:#25292d;border-color:#333940;color:#e6e8ea}',
+      '#bp-root button.ghost{background:#25292d;border-color:#333940;color:#c3c8cd}',
+      '}'
+    ].join('\n');
+    (document.head || document.documentElement).appendChild(st);
+  }
 
   var modal = null;
 
@@ -229,7 +237,8 @@
   }
 
   function mount() {
-    // 只挂一个零尺寸容器装弹窗；挂在 body 上，被重写就补回去
+    // 只挂一个全屏容器装弹窗；挂在 body 上，被重写就补回去
+    injectCSS();
     (document.body || document.documentElement).appendChild(host);
     // 菜单项通过它调用
     window.__blogPublish = publish;

@@ -16,22 +16,9 @@ export async function onRequest(context) {
 
   let buf = await res.arrayBuffer();
 
-  // 把「发布到博客」按钮挂到页面上。脚本本身是独立文件（public/blog-publish.js），
-  // 这里只加一行 <script>；万一匹配不到 </body> 就原样返回，不影响首页。
-  try {
-    const ct = (res.headers.get('content-type') || '').toLowerCase();
-    if (ct.includes('text/html')) {
-      const html = new TextDecoder().decode(buf);
-      // 注意：页面里有 3 个 </body>，前两个在 JS 模板字符串里（导出 HTML / OPML），
-      // 必须插到最后一个，否则脚本会被塞进字符串，永远不会执行。
-      const at = html.lastIndexOf('</body>');
-      if (!html.includes('/blog-publish.js') && at > -1) {
-        buf = new TextEncoder().encode(
-          html.slice(0, at) + '<script src="/blog-publish.js" defer></script>\n' + html.slice(at)
-        );
-      }
-    }
-  } catch (e) { /* 注入失败就退回原样 */ }
+  // 早期这里会往 </body> 前注入 <script src="/blog-publish.js">，
+  // 现在已经直接写进 public/index.html（/blog-publish.v2.js），
+  // 再注入会同时加载新旧两份脚本，旧的还会覆盖新逻辑，所以彻底去掉。
 
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', buf));
   const hex = Array.from(digest).slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');

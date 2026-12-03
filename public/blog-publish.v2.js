@@ -51,6 +51,18 @@
     return h;
   }
 
+  function escHtml(t) {
+    return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fmtAt(ts) {
+    var d = new Date(Number(ts) || 0);
+    if (isNaN(d.getTime())) return '';
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return (d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
   // 本地时区的今天，YYYY-MM-DD
   function todayStr() {
     var d = new Date();
@@ -100,6 +112,11 @@
       '#bp-root button.go{height:34px;padding:0 16px;border-radius:9px;border:0;background:#2f6f52;color:#fff;font-size:13px;cursor:pointer}',
       '#bp-root button.go:disabled{opacity:.6;cursor:default}',
       '#bp-root .msg{margin-top:12px;font-size:12px;line-height:1.7;color:#8b929a;word-break:break-all}',
+      '#bp-root .bp-last{padding:8px 10px;margin:0 0 14px;border-radius:9px;background:#f4f6f5;border:.5px solid #e3e6ea;font-size:11.5px;line-height:1.65;color:#5a6169}',
+      '#bp-root .bp-last b{color:#1c1f22;font-weight:600}',
+      '#bp-root .bp-last code{font-size:11px;color:#3f7a5b;word-break:break-all}',
+      '#bp-root .bp-last .dirty{color:#a8712a}',
+      '@media (prefers-color-scheme:dark){#bp-root .bp-last{background:#25292d;border-color:#333940;color:#c3c8cd}#bp-root .bp-last b{color:#eceef0}}',
       '#bp-root .msg.err{color:#c0392b}',
       '#bp-root .msg.ok{color:#2f6f52}',
       '#bp-root a{color:#2f6f52}',
@@ -128,6 +145,18 @@
     host.style.display = 'none';
   }
 
+  /* 「这篇发过没」：主应用把记录存在 S.blogPublished 里，通过 __blogStateOf 问它 */
+  function lastLineHtml(note) {
+    var bs = null;
+    try {
+      if (typeof window.__blogStateOf === 'function') bs = window.__blogStateOf(note.id);
+    } catch (e) { bs = null; }
+    if (!bs) return '<div class="bp-last">这篇还没发布过</div>';
+    return '<div class="bp-last">上次发布 <b>' + fmtAt(bs.at) + '</b> · <code>' + escHtml(bs.path) + '</code>' +
+      (bs.dirty ? '<span class="dirty"> · 之后又改过内容，发布会覆盖更新</span>' : ' · 内容没有改动') +
+      '</div>';
+  }
+
   function openModal(note, config) {
     closeModal();
     var s = state() || {};
@@ -141,6 +170,7 @@
       '<div class="card">' +
       '<h3>发布到博客</h3>' +
       '<p class="sub">写到 <b>' + config.repo + '</b> 的 <code>posts/</code>，推送后博客会在十几秒内自动更新。</p>' +
+      lastLineHtml(note) +
       '<div class="row"><div><label>标题</label><input id="bp-title" value=""></div></div>' +
       '<div class="row"><div><label>分类</label><input id="bp-cat" value="" placeholder="随笔"></div>' +
       '<div><label>标签</label><input id="bp-tags" placeholder="用逗号隔开"></div></div>' +
@@ -204,6 +234,9 @@
             toast((res.j && res.j.error) || '发布失败', 'err');
             return;
           }
+          try {
+            if (typeof window.__blogMarkPublished === 'function') window.__blogMarkPublished(note.id, res.j);
+          } catch (e) { /* 记录失败不影响发布结果 */ }
           toast((res.j.updated ? '已更新：' : '已发布：') + '<a href="' + res.j.url + '" target="_blank" rel="noopener">' +
             res.j.path + '</a><br>十几秒后刷新博客首页即可看到。', 'ok');
         })

@@ -274,6 +274,12 @@ a{color:inherit;text-decoration:none}
 .nl-row .nl-d{
   font-size:11px;color:rgb(var(--faint));flex:0 0 auto;font-variant-numeric:tabular-nums;
 }
+/* 发过博客的小圆点：绿色=已发布且内容没再改，琥珀色=发完之后又改过 */
+.nl-row .nl-blog{
+  flex:0 0 auto;width:5px;height:5px;border-radius:50%;background:rgb(var(--ivy));
+  align-self:center;margin-top:1px;
+}
+.nl-row .nl-blog.dirty{background:rgb(var(--warn-ink, #a8712a))}
 .nl-row .nl-more{
   position:absolute;right:6px;top:4px;
   width:22px;height:22px;display:grid;place-items:center;border-radius:6px;
@@ -4611,7 +4617,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '3.10', at: '2026-12-02 23:12' };
+window.IVY_BUILD = { id: '3.11', at: '2026-12-03 11:40' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches
@@ -5708,9 +5714,14 @@ function bindDeleteButton(b, id){
 }
 function listRowHtml(n){
   const snip = listSnippet(n);
+  const bRec = blogRecOf(n.id);
+  const bDirty = bRec ? blogDirty(n) : false;
+  const bDot = bRec
+    ? `<i class="nl-blog${bDirty?' dirty':''}" title="${bDirty ? '发到博客后又有改动' : '已发布到博客'}" aria-label="${bDirty ? '发到博客后又有改动' : '已发布到博客'}"></i>`
+    : '';
   return `<div class="nl-row${n.id===S.active?' on':''}" data-open="${n.id}" role="button" tabindex="0">
     ${n.pinned?'<span class="nl-pin"></span>':''}
-    <span class="nl-t1"><span class="nl-t">${esc(n.title||'无标题')}</span><span class="nl-d">${listWhen(n.updatedAt)}</span></span>
+    <span class="nl-t1"><span class="nl-t">${esc(n.title||'无标题')}</span>${bDot}<span class="nl-d">${listWhen(n.updatedAt)}</span></span>
     <span class="nl-s">${snip ? esc(snip) : '&nbsp;'}</span>
     <span class="nl-del" data-nldel="${n.id}" role="button" title="双击删除">${ic('trash')}</span>
     <span class="nl-more" data-nlmenu="${n.id}" role="button" title="更多">${ic('more')}</span>
@@ -18165,6 +18176,50 @@ function popover(anchor, items, opts){
   po._off = off;
   setTimeout(()=>{ if(po._off === off) document.addEventListener('mousedown', off); }, 0);
 }
+/* ---------- 博客发布记录 ----------
+   发布成功后记一笔（noteId → 路径 / 链接 / 时间），分享菜单里就能看出
+   「这篇发过没有」「发完之后又改没改」。跟着账号同步（整块按 blogPublishedAt）。 */
+function blogPublishedMap(){
+  if(!S.blogPublished || typeof S.blogPublished !== 'object') S.blogPublished = {};
+  return S.blogPublished;
+}
+function blogRecOf(noteId){
+  return noteId ? (blogPublishedMap()[noteId] || null) : null;
+}
+/* 发完又编辑过（留 2 秒容差，避免发布瞬间的时间抖动） */
+function blogDirty(n){
+  const rec = blogRecOf(n && n.id);
+  if(!rec) return false;
+  return (Number(n.updatedAt) || 0) > (Number(rec.at) || 0) + 2000;
+}
+function blogLabelOf(n){
+  const rec = blogRecOf(n && n.id);
+  if(!rec) return '';
+  return blogDirty(n) ? '有改动' : '已发布';
+}
+/* blog-publish.v2.js 发布成功后回填 */
+window.__blogMarkPublished = (noteId, info)=>{
+  if(!noteId) return;
+  const m = blogPublishedMap();
+  m[noteId] = {
+    path: String((info && info.path) || '').slice(0, 200),
+    url: String((info && info.url) || '').slice(0, 300),
+    slug: String((info && info.slug) || '').slice(0, 100),
+    at: Date.now()
+  };
+  S.blogPublishedAt = Date.now();
+  try{ save(); }catch(e){}
+  try{ if(typeof queueSync === 'function') queueSync(); }catch(e){}
+  try{ renderList(); }catch(e){}
+};
+/* 发布弹窗打开时问一下「这篇之前发过没」 */
+window.__blogStateOf = (noteId)=>{
+  const rec = blogRecOf(noteId);
+  if(!rec) return null;
+  const n = noteById(noteId);
+  return { path: rec.path, url: rec.url, at: rec.at, dirty: n ? blogDirty(n) : false };
+};
+
 function openShareMenu(anchor){
   const n = noteById(S.active);
   popover(anchor, [
@@ -18186,7 +18241,7 @@ function openShareMenu(anchor){
     ] : []),
     ...(window.__blogPublish ? [
       '-',
-      ['发布到博客', '', '', 'upload', ()=>window.__blogPublish()]
+      ['发布到博客', n ? blogLabelOf(n) : '', '', 'upload', ()=>window.__blogPublish()]
     ] : [])
   ]);
 }
@@ -20263,7 +20318,10 @@ function localPayload(){
       financeAt: Number(S.finance && S.finance.updatedAt) || 0,
       // 日程的「已完成」标记（uid → 勾选时间）：整块按 calDoneAt 走
       calDone: (S.calDone && typeof S.calDone === 'object') ? S.calDone : {},
-      calDoneAt: Number(S.calDoneAt) || 0
+      calDoneAt: Number(S.calDoneAt) || 0,
+      // 博客发布记录（noteId → 路径/时间）：换台设备也知道哪篇发过了
+      blogPublished: (S.blogPublished && typeof S.blogPublished === 'object') ? S.blogPublished : {},
+      blogPublishedAt: Number(S.blogPublishedAt) || 0
     },
     notebooks: S.notebooks.map(nb=>({
       id:nb.id, name:nb.name, color:nb.color||'', open:nb.open!==false,
@@ -20358,6 +20416,26 @@ function applyRemote(data){
       });
       S.calDone = m;
       S.calDoneAt = rAt;
+      changed = true;
+    }
+  }
+  // 博客发布记录：整块按 blogPublishedAt 后写覆盖
+  if(remotePrefs && remotePrefs.blogPublished && typeof remotePrefs.blogPublished === 'object'){
+    const rAt = Number(remotePrefs.blogPublishedAt) || 0;
+    if(rAt > (Number(S.blogPublishedAt) || 0)){
+      const m = Object.create(null);
+      Object.keys(remotePrefs.blogPublished).forEach(k=>{
+        const r = remotePrefs.blogPublished[k];
+        if(!k || !r || !r.at) return;
+        m[k] = {
+          path: String(r.path || '').slice(0, 200),
+          url: String(r.url || '').slice(0, 300),
+          slug: String(r.slug || '').slice(0, 100),
+          at: Number(r.at) || 0
+        };
+      });
+      S.blogPublished = m;
+      S.blogPublishedAt = rAt;
       changed = true;
     }
   }

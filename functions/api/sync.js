@@ -214,13 +214,31 @@ function safePrefs(row) {
       if (id && at) calDone[id] = at;
     });
   }
+  // 博客发布记录：noteId → { path, url, slug, at }
+  const blogPublished = {};
+  if (v.blogPublished && typeof v.blogPublished === 'object') {
+    Object.keys(v.blogPublished).slice(0, 2000).forEach((k) => {
+      const r = v.blogPublished[k];
+      if (!r || !Number(r.at)) return;
+      const id = str(k, 80);
+      if (!id) return;
+      blogPublished[id] = {
+        path: str(r.path, 200),
+        url: str(r.url, 300),
+        slug: str(r.slug, 100),
+        at: Number(r.at) || 0
+      };
+    });
+  }
   return {
     todoArchived: list,
     archiveAt: Number(v.archiveAt) || 0,
     finance,
     financeAt: Number(v.financeAt) || (finance ? Number(finance.updatedAt) || 0 : 0),
     calDone,
-    calDoneAt: Number(v.calDoneAt) || 0
+    calDoneAt: Number(v.calDoneAt) || 0,
+    blogPublished,
+    blogPublishedAt: Number(v.blogPublishedAt) || 0
   };
 }
 
@@ -371,15 +389,21 @@ export async function onRequest({ request, env }) {
         const inCal = Number(inPrefs && inPrefs.calDoneAt) || 0;
         const useCal = inCal > 0 ? inCal >= (prev.calDoneAt || 0) : !prev.calDoneAt;
 
+        // 博客发布记录同样是整块
+        const inBlog = Number(inPrefs && inPrefs.blogPublishedAt) || 0;
+        const useBlog = inBlog > 0 ? inBlog >= (prev.blogPublishedAt || 0) : !prev.blogPublishedAt;
+
         const merged = {
           todoArchived: useTodo ? (inPrefs.todoArchived || []) : prev.todoArchived,
           archiveAt: Math.max(inTodo, prev.archiveAt || 0),
           finance: mergeF,
           financeAt: finAt,
           calDone: useCal ? (inPrefs.calDone || {}) : prev.calDone,
-          calDoneAt: Math.max(inCal, prev.calDoneAt || 0)
+          calDoneAt: Math.max(inCal, prev.calDoneAt || 0),
+          blogPublished: useBlog ? (inPrefs.blogPublished || {}) : prev.blogPublished,
+          blogPublishedAt: Math.max(inBlog, prev.blogPublishedAt || 0)
         };
-        const at = Math.max(merged.archiveAt || 0, merged.financeAt || 0, merged.calDoneAt || 0);
+        const at = Math.max(merged.archiveAt || 0, merged.financeAt || 0, merged.calDoneAt || 0, merged.blogPublishedAt || 0);
         if (at > 0) {
           stmts.push(
             env.DB.prepare(

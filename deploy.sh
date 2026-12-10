@@ -21,4 +21,13 @@ else:
     print('version.js 已是 %s' % m.group(1))
 PY
 
-npx wrangler pages deploy public --project-name=notes --branch=release --commit-dirty=true
+# 优先用已经装好的 wrangler：npx 每次都会去拉最新版，npm 缓存一坏（ENOTEMPTY）就部署失败
+WR=""
+for p in "$HOME"/.npm/_npx/*/node_modules/.bin/wrangler; do
+  if [ -x "$p" ]; then WR="$p"; fi
+done
+if [ -n "$WR" ]; then
+  "$WR" pages deploy public --project-name=notes --branch=release --commit-dirty=true
+else
+  npx wrangler pages deploy public --project-name=notes --branch=release --commit-dirty=true
+fi

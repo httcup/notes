@@ -4617,7 +4617,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '3.11', at: '2026-12-03 11:40' };
+window.IVY_BUILD = { id: '3.12', at: '2026-12-10 10:45' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches
@@ -20284,10 +20284,38 @@ async function relogin(){
   if(!SYNC.key) return false;
   try{ await doAuth(SYNC.account, SYNC.key, false); return true; }catch(e){ return false; }
 }
+/* 网络层失败（Safari 上统一是 "Load failed"）翻成人话：
+   iOS 在切后台、锁屏、换基站时会把还没回来的 fetch 直接掐掉，并不是服务器出错。 */
+function netErrText(e){
+  const m = String((e && e.message) || e || '');
+  if(/abort/i.test(m)) return '请求超时（25 秒没响应），网络太慢';
+  if(/load failed|failed to fetch|networkerror|network request failed|offline|network connection was lost/i.test(m))
+    return '网络请求被中断：服务器没收到（切后台 / 锁屏 / 换网络时常见）';
+  return m || '网络错误';
+}
+function isNetFail(e){
+  if(!e || e.status) return false;
+  return /load failed|failed to fetch|networkerror|network request failed|offline|network connection was lost|abort/i.test(String(e.message || ''));
+}
 async function api(method, body){
-  const send = ()=> fetch('/api/sync', {
-    method, headers: authHeaders(true), body: body ? JSON.stringify(body) : undefined
-  });
+  const payload = body ? JSON.stringify(body) : undefined;
+  // 每次发送单独计时：401 后重新登录还要再发一次，不能复用已 abort 的 signal
+  const send = async ()=>{
+    const ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(()=>{ try{ ctrl.abort(); }catch(err){} }, 25000) : null;
+    try{
+      return await fetch('/api/sync', {
+        method, headers: authHeaders(true), body: payload,
+        signal: ctrl ? ctrl.signal : undefined
+      });
+    }catch(e){
+      const err = new Error(netErrText(e));
+      err.net = true;
+      throw err;
+    }finally{
+      if(timer) clearTimeout(timer);
+    }
+  };
   let r = await send();
   let data = await r.json().catch(()=>({}));
   if(r.status === 401 && SYNC.token && SYNC.key){
@@ -20515,9 +20543,15 @@ async function syncNow(opts={}){
     persistLocal();
     refreshVip(false);
   }catch(e){
-    SYNC.state = 'error';
-    SYNC.error = e.status===401 ? '登录已过期，请重新输入密码' : (e.message||'网络错误');
-    if(e.status !== 401){ syncFails++; syncDirty = true; scheduleRetry(); }
+    const net = isNetFail(e);
+    if(net && document.hidden){
+      // 页面已经在后台，被系统掐断属于正常现象：别记成错误吓人，回前台再补
+      SYNC.state = 'pending'; SYNC.error = '';
+    }else{
+      SYNC.state = 'error';
+      SYNC.error = e.status===401 ? '登录已过期，请重新输入密码' : (e.message || '网络错误');
+    }
+    if(e.status !== 401){ syncFails++; syncDirty = true; if(!document.hidden) scheduleRetry(); }
     renderDock();
   }finally{
     syncBusy = false;
@@ -20534,18 +20568,25 @@ function queueSync(){
   syncDirty = true;
   if(SYNC.state !== 'busy'){ SYNC.state = 'pending'; renderDock(); }
   clearTimeout(syncTimer);
-  syncTimer = setTimeout(()=>syncNow(), 800);
+  // 页面在后台先别发请求：iOS 会把还没回来的 fetch 掐掉，留下一句「Load failed」的假报错。
+  // 改动都还在本机，回到前台立刻补一次（见 visibilitychange）。
+  if(!document.hidden) syncTimer = setTimeout(()=>syncNow(), 800);
   updateSyncBadge();
 }
 // 页面要走了：用 keepalive 兜住最后不到 1 秒的改动
 function flushSync(){
   if(!isConnected() || syncBusy || !syncDirty) return;
+  let body;
+  try{ body = JSON.stringify(localPayload()); }catch(e){ return; }
+  /* iOS Safari 对 keepalive 请求体有 64KB 上限，超过会直接失败；
+     数据多的时候宁可不发，留给回到前台的正常同步，也不要留一条假错误 */
+  const keepalive = body.length < 60000;
   try{
     fetch('/api/sync', {
-      method: 'POST', keepalive: true,
+      method: 'POST', keepalive,
       headers: authHeaders(true),
-      body: JSON.stringify(localPayload())
-    }).then(()=>{ syncDirty = false; }).catch(()=>{});
+      body
+    }).then(()=>{ if(keepalive) syncDirty = false; }).catch(()=>{});
   }catch(e){}
 }
 async function pullRemote(){
@@ -20567,7 +20608,9 @@ if(PREFS_NEEDS_PUSH){ try{ queueSync(); }catch(e){} }
 setInterval(pullRemote, 45000);
 document.addEventListener('visibilitychange', ()=>{
   if(!isConnected()) return;
-  if(document.hidden) flushSync();
+  if(document.hidden){ flushSync(); return; }
+  // 从后台回来：先把没送出去的双向同步补掉，再顺带拉一次
+  if(syncDirty || SYNC.state === 'error') syncNow({ rerender: false });
   else pullRemote();
 });
 window.addEventListener('pagehide', flushSync);
@@ -21765,7 +21808,12 @@ function setAccountHtml(){
       </div>
       <p class="set-note">忘记密码：找站主在管理后台重置。</p>`;
   }
-  const state = SYNC.state === 'ok' ? '已同步' : (SYNC.state === 'busy' ? '同步中…' : (SYNC.state === 'error' ? '同步出错：' + (SYNC.error || '') : '待同步'));
+  // 网络被动中断时给一句可操作的话，别让人盯着一句报错发愣
+  const errHint = /网络请求被中断|超时/.test(SYNC.error || '') && !/登录已过期/.test(SYNC.error || '')
+    ? '（保持页面在前台，点「立即同步」再试一次）' : '';
+  const state = SYNC.state === 'ok' ? '已同步'
+    : (SYNC.state === 'busy' ? '同步中…'
+    : (SYNC.state === 'error' ? '同步出错：' + (SYNC.error || '') + errHint : '待同步'));
   const last = syncStamp(SYNC.last);
   return `<div class="set-card">
       <div class="set-row"><div><div class="t">${esc(SYNC.account || '主人账号')}</div>

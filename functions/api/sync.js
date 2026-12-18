@@ -57,6 +57,7 @@ function safeFinance(raw) {
     name: str(c && c.name, 40),
     icon: str(c && c.icon, 8),
     color: str(c && c.color, 16),
+    sortOrder: num(c && c.sortOrder),      // 分类的拖动排序序号（同类型内递增）
     updatedAt: num(c && c.updatedAt)
   })).filter((c) => c.id && c.name);
 

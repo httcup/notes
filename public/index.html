@@ -1292,9 +1292,27 @@ body.ol-touch .ol-item{padding-top:6px;padding-bottom:6px}
 .fin-catseg{margin-bottom:12px;max-width:330px}
 .fin-chips{display:flex;flex-wrap:wrap;gap:8px}
 .fin-chip{
-  display:inline-flex;align-items:center;gap:5px;height:31px;padding:0 5px 0 9px;border-radius:8px;
+  display:inline-flex;align-items:center;gap:5px;height:31px;padding:0 5px 0 7px;border-radius:8px;
   background:rgb(var(--sunken));border:.5px solid rgb(var(--line));
+  transition:box-shadow .14s,opacity .14s,background .14s;
 }
+/* 拖动把手：桌面端按住标签本体也能拖，触屏必须从把手拖（把手禁止滚动，不和页面抢手势） */
+.fin-chip .fin-grip{
+  display:grid;place-items:center;width:12px;height:22px;flex:0 0 auto;margin-right:-1px;
+  font-size:12px;line-height:1;color:rgb(var(--faint));cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+}
+.fin-chip .fin-grip:hover{color:rgb(var(--muted, 120 126 132))}
+.fin-chips:not(.sorting) .fin-chip:not(.dragging):hover{border-color:rgb(var(--line-strong, 200 205 212))}
+/* 拖起来的那一颗：浮起、加阴影、描一圈主题色 */
+.fin-chip.dragging{
+  position:relative;z-index:2;background:rgb(var(--surface));
+  border-color:rgb(var(--ivy)/.55);
+  box-shadow:0 8px 20px rgb(0 0 0/.16),0 1px 3px rgb(0 0 0/.08);
+  cursor:grabbing;
+}
+.fin-chip.dragging .fin-grip{cursor:grabbing;color:rgb(var(--ivy))}
+.fin-chips.sorting .fin-chip{transition:box-shadow .14s,opacity .14s,background .14s}
+body.fin-sorting,body.fin-sorting *{user-select:none!important;-webkit-user-select:none!important}
 .fin-chip i{font-style:normal;font-size:13px;line-height:1}
 .fin-chip b{font-size:12px;font-weight:500;color:rgb(var(--ink-2));max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fin-chip button{width:21px;height:21px;border-radius:5px;font-size:10px;color:rgb(var(--faint));display:grid;place-items:center;line-height:1}
@@ -4617,7 +4635,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '3.12', at: '2026-12-10 10:45' };
+window.IVY_BUILD = { id: '3.13', at: '2026-12-18 11:25' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches
@@ -18697,6 +18715,24 @@ function FIN(){
   if(!Array.isArray(f.categories) || !f.categories.length){
     f.categories = FIN_DEFAULT_CATS.map((c,i)=>({ id:'fc'+i, kind:c[0], name:c[1], icon:c[2], color:'' }));
   }
+  /* 分类排序：老数据没有 sortOrder，按当前数组顺序在同类型里补 0,1,2…
+     之后拖动只改每个分类自己的 sortOrder（走 finStampChanges 逐条同步）。 */
+  const catNext = {};
+  f.categories.forEach(c=>{
+    if(!c || typeof c !== 'object') return;
+    const k = c.kind || 'expense';
+    if(typeof c.sortOrder === 'number' && isFinite(c.sortOrder)){
+      catNext[k] = Math.max(catNext[k] == null ? 0 : catNext[k], c.sortOrder + 1);
+    }
+  });
+  f.categories.forEach(c=>{
+    if(!c || typeof c !== 'object') return;
+    const k = c.kind || 'expense';
+    if(typeof c.sortOrder !== 'number' || !isFinite(c.sortOrder)){
+      c.sortOrder = catNext[k] == null ? 0 : catNext[k];
+      catNext[k] = c.sortOrder + 1;
+    }
+  });
   if(!Array.isArray(f.txs)) f.txs = [];
   if(!Array.isArray(f.assets)) f.assets = [];
   if(!Array.isArray(f.tombstones)) f.tombstones = [];
@@ -18724,6 +18760,23 @@ function finSave(){
 }
 function finAcc(id){ return FIN().accounts.find(a=>a && a.id === id) || null; }
 function finCat(id){ return FIN().categories.find(c=>c && c.id === id) || null; }
+/* 某个类型下的分类，按 sortOrder 排好（缺 sortOrder 的垫底，顺序兜底用数组位置） */
+function finCatsOf(kind){
+  const list = FIN().categories;
+  return list
+    .map((c, i)=> ({ c, i }))
+    .filter(x => x.c && x.c.kind === kind)
+    .sort((a, b)=>{
+      const av = (typeof a.c.sortOrder === 'number' && isFinite(a.c.sortOrder)) ? a.c.sortOrder : 1e9 + a.i;
+      const bv = (typeof b.c.sortOrder === 'number' && isFinite(b.c.sortOrder)) ? b.c.sortOrder : 1e9 + b.i;
+      return av - bv || a.i - b.i;
+    })
+    .map(x => x.c);
+}
+/* 新建分类时排到该类型末尾 */
+function finNextCatOrder(kind){
+  return finCatsOf(kind).reduce((m, c)=> Math.max(m, (Number(c.sortOrder) || 0) + 1), 0);
+}
 function finTx(id){ return FIN().txs.find(t=>t && t.id === id) || null; }
 function finAsset(id){ return FIN().assets.find(a=>a && a.id === id) || null; }
 
@@ -19075,7 +19128,7 @@ function finTxHtml(){
           </span>
         </div>
         ${['expense','income'].map(k=>{
-          const sub = cats.filter(c=>c.kind === k);
+          const sub = finCatsOf(k);
           if(!sub.length) return '';
           return `<div class="mp-grp">${k === 'income' ? '收入' : '支出'}</div>`
             + sub.map(c=>`<label class="mp-item"><input type="checkbox" data-cat="${c.id}"${finCatChecked(c.id) ? ' checked' : ''}>`
@@ -19279,21 +19332,22 @@ function finCatUsed(id){
 }
 function finCatsHtml(){
   const kind = finCatKind();
-  const list = FIN().categories.filter(c=>c && c.kind === kind);
+  const list = finCatsOf(kind);
   return `<section class="fin-card">
     <h3>分类 <button type="button" class="fin-link" data-fincatnew="1">+ 新建分类</button></h3>
     <div class="fin-seg fin-catseg" id="finCatSeg">
       ${['expense','income','asset'].map(k=>
         `<button type="button" data-fincatseg="${k}" class="${k===kind?'on':''}">${FIN_KIND_TEXT[k]}</button>`).join('')}
     </div>
-    <div class="fin-chips">
-      ${list.length ? list.map(c=>`<span class="fin-chip">
+    <div class="fin-chips" id="finCatChips">
+      ${list.length ? list.map(c=>`<span class="fin-chip" data-fincat="${esc(c.id)}" draggable="false">
+        <span class="fin-grip" title="按住拖动排序" aria-hidden="true">⠿</span>
         <i>${c.icon || '📦'}</i><b>${esc(c.name)}</b>
         <button type="button" data-fincatedit="${c.id}" title="编辑" aria-label="编辑">✏️</button>
         <button type="button" class="del" data-fincatdel="${c.id}" title="删除" aria-label="删除">🗑</button>
       </span>`).join('') : `<p class="fin-empty">这一类还没有分类，点右上角新建。</p>`}
     </div>
-    <p class="fin-hint">分类可以改名字和图标；删除时用过的记账会变成「未分类」，不会跟着删。</p>
+    <p class="fin-hint">分类可以改名字和图标，按住 ⠿ 拖动可调整顺序；删除时用过的记账会变成「未分类」，不会跟着删。</p>
   </section>`;
 }
 function openFinCatDialog(id){
@@ -19335,9 +19389,11 @@ function openFinCatDialog(id){
       const dup = f.categories.find(x=>x.id !== (c && c.id) && x.kind === pick && x.name === name);
       if(dup){ toast('这一类里已经有同名分类了'); return; }
       if(c){
+        const moved = c.kind !== pick;              // 换了类型：排到新类型末尾，别和原来的序号撞
         Object.assign(c, { name, icon, kind: pick });
+        if(moved) c.sortOrder = finNextCatOrder(pick);
       }else{
-        f.categories.push({ id:'fc'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), kind: pick, name, icon, color:'' });
+        f.categories.push({ id:'fc'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), kind: pick, name, icon, color:'', sortOrder: finNextCatOrder(pick) });
       }
       ov.classList.remove('open'); finSave(); finPaint(); toast(c ? '已保存分类' : '分类加好了');
     };
@@ -19351,6 +19407,7 @@ function finBindAcc(){
   body.querySelectorAll('[data-fincatseg]').forEach(b=>b.onclick = ()=>{ FIN_CAT_KIND.kind = b.dataset.fincatseg; finPaint(); });
   body.querySelectorAll('[data-fincatnew]').forEach(b=>b.onclick = ()=>openFinCatDialog(null));
   body.querySelectorAll('[data-fincatedit]').forEach(b=>b.onclick = ()=>openFinCatDialog(b.dataset.fincatedit));
+  bindFinCatDnd();
   body.querySelectorAll('[data-fincatdel]').forEach(b=>b.onclick = ()=>{
     const c = finCat(b.dataset.fincatdel); if(!c) return;
     const used = finCatUsed(c.id);
@@ -19361,6 +19418,108 @@ function finBindAcc(){
     f.assets.forEach(a=>{ if(a.categoryId === c.id) a.categoryId = null; });
     finSave(); finPaint(); toast('已删除分类');
   });
+}
+
+/* ---------- 分类拖动排序 ----------
+   桌面：按住标签本体（别按到编辑/删除按钮）拖过 4px 才开始，免得误触；
+   触屏：只能按住左侧 ⠿ 把手拖（把手带 touch-action:none，不会和页面滚动抢手势）。
+   拖动时在兄弟之间实时换位，松手把最终顺序写进每个分类的 sortOrder 再保存；
+   sortOrder 属于分类自己的字段，会随着那条分类的 updatedAt 一起同步到别的设备。 */
+let FIN_CAT_DRAG = null;      // 正在拖：{ el, pid, moved }
+let FIN_CAT_PEND = null;      // 鼠标按下还没过阈值：{ el, pid, x, y }
+function finCatReorder(kind, ids){
+  const f = FIN();
+  const seq = new Map(ids.map((id, i)=> [id, i]));
+  let extra = ids.length;
+  f.categories.forEach(c=>{
+    if(!c || c.kind !== kind) return;
+    c.sortOrder = seq.has(c.id) ? seq.get(c.id) : extra++;
+  });
+  finSave();
+  finPaint();
+}
+function bindFinCatDnd(){
+  const wrap = document.getElementById('finCatChips');
+  if(!wrap || wrap.__dnd) return;
+  wrap.__dnd = true;
+  const chips = ()=> [...wrap.querySelectorAll('.fin-chip[data-fincat]')];
+
+  const place = (el, x, y)=>{
+    let best = null, bd = Infinity, before = true;
+    chips().forEach(ch=>{
+      if(ch === el) return;
+      const r = ch.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const dist = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+      if(dist < bd){ bd = dist; best = ch; before = x < cx; }
+    });
+    if(!best) return;
+    if(before){
+      if(el.nextElementSibling === best) return;
+      wrap.insertBefore(el, best);
+    }else{
+      const ref = best.nextElementSibling;
+      if(ref === el) return;
+      wrap.insertBefore(el, ref);
+    }
+    if(FIN_CAT_DRAG) FIN_CAT_DRAG.moved = true;
+  };
+  const onMove = (e)=>{
+    if(FIN_CAT_PEND && e.pointerId === FIN_CAT_PEND.pid){
+      const p = FIN_CAT_PEND;
+      if(Math.hypot(e.clientX - p.x, e.clientY - p.y) < 4) return;
+      FIN_CAT_PEND = null;
+      begin(p.el, p.pid);
+    }
+    const d = FIN_CAT_DRAG;
+    if(!d || e.pointerId !== d.pid) return;
+    if(e.cancelable) e.preventDefault();
+    place(d.el, e.clientX, e.clientY);
+  };
+  const finish = (e)=>{
+    if(FIN_CAT_PEND && e && e.pointerId === FIN_CAT_PEND.pid) FIN_CAT_PEND = null;
+    const d = FIN_CAT_DRAG;
+    if(!d) return;
+    if(e && e.pointerId !== undefined && e.pointerId !== d.pid) return;
+    FIN_CAT_DRAG = null;
+    try{ d.el.releasePointerCapture(d.pid); }catch(err){}
+    d.el.classList.remove('dragging');
+    wrap.classList.remove('sorting');
+    document.body.classList.remove('fin-sorting');
+    window.removeEventListener('pointermove', onMove, true);
+    window.removeEventListener('pointerup', finish, true);
+    window.removeEventListener('pointercancel', finish, true);
+    if(d.moved) finCatReorder(finCatKind(), chips().map(x=> x.dataset.fincat));
+  };
+  const begin = (el, pid)=>{
+    FIN_CAT_DRAG = { el, pid, moved: false };
+    el.classList.add('dragging');
+    wrap.classList.add('sorting');
+    document.body.classList.add('fin-sorting');
+    try{ el.setPointerCapture(pid); }catch(err){}
+  };
+
+  wrap.addEventListener('pointerdown', (e)=>{
+    if(e.target && e.target.closest && e.target.closest('button')) return;
+    if(e.pointerType === 'mouse' && e.button !== 0) return;
+    const el = e.target && e.target.closest ? e.target.closest('.fin-chip[data-fincat]') : null;
+    if(!el || !wrap.contains(el)) return;
+    const onGrip = !!(e.target.closest && e.target.closest('.fin-grip'));
+    // 触屏只认把手：从标签本体起手是正常滚动页面
+    if(e.pointerType !== 'mouse' && !onGrip) return;
+    window.addEventListener('pointermove', onMove, true);
+    window.addEventListener('pointerup', finish, true);
+    window.addEventListener('pointercancel', finish, true);
+    if(onGrip){
+      if(e.cancelable) e.preventDefault();
+      begin(el, e.pointerId);
+    }else{
+      FIN_CAT_PEND = { el, pid: e.pointerId, x: e.clientX, y: e.clientY };
+    }
+  });
+  // 长按 / 拖拽时别弹出系统菜单或选中文字
+  wrap.addEventListener('contextmenu', (e)=>{ if(FIN_CAT_DRAG) e.preventDefault(); });
+  wrap.addEventListener('dragstart', (e)=> e.preventDefault());
 }
 
 /* ---------- 物品 ---------- */
@@ -19435,7 +19594,7 @@ function openFinTxDialog(id, presetType){
   const t = id ? finTx(id) : null;
   const f = FIN();
   const type = (t && t.type) || presetType || 'expense';
-  const cats = f.categories.filter(c=> c.kind === (type === 'income' ? 'income' : 'expense'));
+  const cats = finCatsOf(type === 'income' ? 'income' : 'expense');
   const accs = f.accounts.filter(a=>!a.archived);
   /* 新建时默认选「信用卡」——日常消费基本都刷它；没有信用卡才退回第一个账户。
      编辑已有记录时当然按记录里存的那个来。 */
@@ -19468,7 +19627,7 @@ function openFinTxDialog(id, presetType){
       ov.querySelector('#finCatWrap').style.display = ty === 'transfer' ? 'none' : '';
       const sel = ov.querySelector('#finCatSel');
       const want = ty === 'income' ? 'income' : 'expense';
-      const opts = FIN().categories.filter(c=>c.kind === want);
+      const opts = finCatsOf(want);
       sel.innerHTML = opts.map(c=>`<option value="${c.id}">${c.icon||'📦'} ${esc(c.name)}</option>`).join('');
     });
     ov.querySelector('#finDlgOk').onclick = ()=>{
@@ -19550,7 +19709,7 @@ function openFinAccDialog(id){
 /* ---------- 弹窗：物品 ---------- */
 function openFinAssetDialog(id){
   const a = id ? finAsset(id) : null;
-  const cats = FIN().categories.filter(c=>c.kind === 'asset');
+  const cats = finCatsOf('asset');
   const html = `
     <div class="fin-fld"><label>物品名称</label>
       <input type="text" id="finAsName" maxlength="24" placeholder="比如：MacBook Pro" value="${a ? esc(a.name) : ''}"></div>

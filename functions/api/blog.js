@@ -84,7 +84,24 @@ function absolutize(md, origin) {
   return String(md || '').replace(/(\]\()(\/[^)\s]+)/g, (m, a, p) => a + origin + p);
 }
 
-function buildMarkdown({ title, body, category, tags, date, summary, origin }) {
+// 更新已有文章时保留后台手动设置的标记（置顶/草稿），避免一更新就被冲掉
+function keptFlags(md) {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(String(md || ''));
+  if (!m) return [];
+  return m[1].split(/\r?\n/).filter((line) => /^(pinned|draft)\s*:/.test(line));
+}
+
+function b64ToUtf8(b64) {
+  try {
+    const bin = atob(String(b64 || '').replace(/\s+/g, ''));
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  } catch (e) {
+    return '';
+  }
+}
+
+function buildMarkdown({ title, body, category, tags, date, summary, origin, flags }) {
   const fm = [
     '---',
     'title: ' + yamlValue(title),
@@ -93,6 +110,7 @@ function buildMarkdown({ title, body, category, tags, date, summary, origin }) {
     'tags: [' + (tags || []).map(yamlValue).join(', ') + ']',
     'summary: ' + yamlValue(summary || makeSummary(body))
   ];
+  (flags || []).forEach((line) => fm.push(line));
   fm.push('---', '');
 
   let content = absolutize(body, origin).trim();
@@ -207,19 +225,21 @@ export async function onRequest({ request, env }) {
   }
   const path = 'posts/' + slug + '.md';
   const origin = new URL(request.url).origin;
-  const markdown = buildMarkdown({ title, body, category, tags, date, summary, origin });
 
   try {
-    // 已存在就带上 sha 做更新
+    // 已存在就带上 sha 做更新，并把原有的置顶/草稿标记继承过来
     let sha;
+    let flags = [];
     const head = await gh(token, repo, '/contents/' + encodeURI(path) + '?ref=' + encodeURIComponent(branch), { method: 'GET' });
     if (head.ok) {
       const j = await head.json();
       sha = j && j.sha;
+      flags = keptFlags(b64ToUtf8(j && j.content));
     } else if (head.status !== 404) {
       const t = await head.text();
       return json({ ok: false, error: '读仓库失败（' + head.status + '）：' + t.slice(0, 200) });
     }
+    const markdown = buildMarkdown({ title, body, category, tags, date, summary, origin, flags });
 
     const put = await gh(token, repo, '/contents/' + encodeURI(path), {
       method: 'PUT',

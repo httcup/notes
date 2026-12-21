@@ -105,6 +105,8 @@
       '#bp-root input{height:34px}',
       '#bp-root textarea{height:56px;padding:8px 10px;line-height:1.55;resize:vertical}',
       '#bp-root input:focus,#bp-root textarea:focus{border-color:#3f7a5b;background:#fff}',
+      '#bp-root input.locked{background:#eef0f2;color:#8b929a;cursor:not-allowed}',
+      '#bp-root input.locked:focus{border-color:#e3e6ea;background:#eef0f2}',
       '#bp-root .row{display:flex;gap:10px;margin-bottom:11px}',
       '#bp-root .row>div{flex:1;min-width:0}',
       '#bp-root .foot{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}',
@@ -124,6 +126,7 @@
       '#bp-root .card{background:#1d2023;border-color:rgba(255,255,255,.1)}',
       '#bp-root h3{color:#eceef0}',
       '#bp-root input,#bp-root textarea{background:#25292d;border-color:#333940;color:#e6e8ea}',
+      '#bp-root input.locked,#bp-root input.locked:focus{background:#262a2e;color:#8a9199;border-color:#30353a}',
       '#bp-root button.ghost{background:#25292d;border-color:#333940;color:#c3c8cd}',
       '}'
     ].join('\n');
@@ -146,15 +149,30 @@
   }
 
   /* 「这篇发过没」：主应用把记录存在 S.blogPublished 里，通过 __blogStateOf 问它 */
-  function lastLineHtml(note) {
-    var bs = null;
+  function blogStateOf(note) {
     try {
-      if (typeof window.__blogStateOf === 'function') bs = window.__blogStateOf(note.id);
-    } catch (e) { bs = null; }
+      if (typeof window.__blogStateOf === 'function') return window.__blogStateOf(note.id) || null;
+    } catch (e) { /* 忽略 */ }
+    return null;
+  }
+  function slugOfPath(p) {
+    return String(p || '').replace(/^\/?(posts\/)?/, '').replace(/\.md$/i, '');
+  }
+  function recSlugOf(bs) {
+    if (!bs) return '';
+    return String(bs.slug || slugOfPath(bs.path) || '').trim();
+  }
+  function recDateOf(bs) {
+    if (!bs) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(bs.date || ''))) return String(bs.date);
+    var m = /(\d{4}-\d{2}-\d{2})/.exec(String(bs.path || bs.slug || ''));
+    return m ? m[1] : '';
+  }
+  function lastLineHtml(note, bs) {
     if (!bs) return '<div class="bp-last">这篇还没发布过</div>';
     return '<div class="bp-last">上次发布 <b>' + fmtAt(bs.at) + '</b> · <code>' + escHtml(bs.path) + '</code>' +
-      (bs.dirty ? '<span class="dirty"> · 之后又改过内容，发布会覆盖更新</span>' : ' · 内容没有改动') +
-      '</div>';
+      (bs.dirty ? '<span class="dirty"> · 之后又改过内容，更新会覆盖同一篇</span>' : ' · 内容没有改动') +
+      '<br>更新会沿用原链接，文章的置顶 / 草稿标记会保留</div>';
   }
 
   function openModal(note, config) {
@@ -164,21 +182,27 @@
     var tags = Array.isArray(note.tags) ? note.tags.join(', ') : (note.tags || '');
     var title = note.title || '';
 
+    // 这篇之前发过没有：发过就沿用原来的链接后缀和发布日期，
+    // 否则更新会被当成新文章再发一遍（原来那篇置顶了也不会被覆盖）。
+    var bs0 = blogStateOf(note);
+    var oldSlug = recSlugOf(bs0);
+    var oldDate = recDateOf(bs0);
+
     var m = document.createElement('div');
     m.className = 'mask';
     m.innerHTML =
       '<div class="card">' +
-      '<h3>发布到博客</h3>' +
+      '<h3>' + (oldSlug ? '更新博客文章' : '发布到博客') + '</h3>' +
       '<p class="sub">写到 <b>' + config.repo + '</b> 的 <code>posts/</code>，推送后博客会在十几秒内自动更新。</p>' +
-      lastLineHtml(note) +
+      lastLineHtml(note, bs0) +
       '<div class="row"><div><label>标题</label><input id="bp-title" value=""></div></div>' +
       '<div class="row"><div><label>分类</label><input id="bp-cat" value="" placeholder="随笔"></div>' +
       '<div><label>标签</label><input id="bp-tags" placeholder="用逗号隔开"></div></div>' +
-      '<div class="row"><div><label>发布日期<em>选填</em></label><input id="bp-date" type="date"></div>' +
-      '<div><label>链接后缀<em>选填</em></label><input id="bp-slug" placeholder="按标题自动生成"></div></div>' +
+      '<div class="row"><div><label>发布日期<em>' + (oldSlug ? '改它不会换链接' : '选填') + '</em></label><input id="bp-date" type="date"></div>' +
+      '<div><label>链接后缀<em>' + (oldSlug ? '沿用原链接' : '选填') + '</em></label><input id="bp-slug" placeholder="按标题自动生成"></div></div>' +
       '<div class="row"><div><label>摘要<em>选填</em></label><textarea id="bp-summary" rows="2" placeholder="留空则自动取正文开头"></textarea></div></div>' +
       '<div class="msg">正文会带上 front matter（标题 / 日期 / 分类 / 标签 / 摘要）原样写入。</div>' +
-      '<div class="foot"><button class="ghost" id="bp-cancel">取消</button><button class="go" id="bp-go">发布</button></div>' +
+      '<div class="foot"><button class="ghost" id="bp-cancel">取消</button><button class="go" id="bp-go">' + (oldSlug ? '更新文章' : '发布') + '</button></div>' +
       '</div>';
     // 必须挂进 shadow root，否则拿不到上面的样式
     host.style.display = 'block';
@@ -189,7 +213,16 @@
     $('bp-title').value = title;
     $('bp-cat').value = nb || '随笔';
     $('bp-tags').value = tags;
-    if ($('bp-date')) $('bp-date').value = todayStr();
+    if ($('bp-date')) $('bp-date').value = oldDate || todayStr();
+    if ($('bp-slug')) {
+      $('bp-slug').value = oldSlug;
+      if (oldSlug) {
+        // 已发布过：链接后缀固定成原来那个，免得改标题 / 换天再点发布又多出一篇
+        $('bp-slug').readOnly = true;
+        $('bp-slug').classList.add('locked');
+        $('bp-slug').title = '这篇已经发布过，沿用原来的链接后缀（posts/' + oldSlug + '.md）';
+      }
+    }
 
     $('bp-cancel').onclick = closeModal;
     m.addEventListener('click', function (e) { if (e.target === m) closeModal(); });
@@ -199,7 +232,7 @@
       var t = $('bp-title').value.trim();
       if (!t) { toast('标题不能为空', 'err'); return; }
       btn.disabled = true;
-      btn.textContent = '发布中…';
+      btn.textContent = oldSlug ? '更新中…' : '发布中…';
       toast('正在写入仓库…');
 
       fetch('/api/blog', {
@@ -213,7 +246,8 @@
           tags: $('bp-tags').value.trim(),
           date: $('bp-date') ? $('bp-date').value.trim() : '',
           summary: $('bp-summary') ? $('bp-summary').value.trim() : '',
-          slug: $('bp-slug').value.trim()
+          // 有记录就用原来的 slug（输入框被锁住也该带上）；输入框被清空也兜底不被当成新文章
+          slug: ($('bp-slug') ? $('bp-slug').value.trim() : '') || oldSlug || ''
         })
       })
         .then(function (r) {
@@ -229,7 +263,7 @@
         })
         .then(function (res) {
           btn.disabled = false;
-          btn.textContent = '发布';
+          btn.textContent = oldSlug ? '更新文章' : '发布';
           if (!res.ok || !res.j.ok) {
             toast((res.j && res.j.error) || '发布失败', 'err');
             return;
@@ -237,12 +271,25 @@
           try {
             if (typeof window.__blogMarkPublished === 'function') window.__blogMarkPublished(note.id, res.j);
           } catch (e) { /* 记录失败不影响发布结果 */ }
+          // 这次写完以后这篇就算「发过了」：把弹窗切成更新态，别让再点一次又当成新发布
+          var nslug = (res.j && res.j.slug) || slugOfPath(res.j && res.j.path) || oldSlug;
+          if (nslug) {
+            oldSlug = nslug;
+            if ($('bp-slug')) {
+              $('bp-slug').value = nslug;
+              $('bp-slug').readOnly = true;
+              $('bp-slug').classList.add('locked');
+            }
+            btn.textContent = '更新文章';
+            var h3 = m.querySelector('.card h3');
+            if (h3) h3.textContent = '更新博客文章';
+          }
           toast((res.j.updated ? '已更新：' : '已发布：') + '<a href="' + res.j.url + '" target="_blank" rel="noopener">' +
             res.j.path + '</a><br>十几秒后刷新博客首页即可看到。', 'ok');
         })
         .catch(function (e) {
           btn.disabled = false;
-          btn.textContent = '发布';
+          btn.textContent = oldSlug ? '更新文章' : '发布';
           toast('请求失败：' + (e && e.message ? e.message : e), 'err');
         });
     };

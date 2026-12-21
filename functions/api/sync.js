@@ -215,7 +215,7 @@ function safePrefs(row) {
       if (id && at) calDone[id] = at;
     });
   }
-  // 博客发布记录：noteId → { path, url, slug, at }
+  // 博客发布记录：noteId → { path, url, slug, date, at }
   const blogPublished = {};
   if (v.blogPublished && typeof v.blogPublished === 'object') {
     Object.keys(v.blogPublished).slice(0, 2000).forEach((k) => {
@@ -227,6 +227,7 @@ function safePrefs(row) {
         path: str(r.path, 200),
         url: str(r.url, 300),
         slug: str(r.slug, 100),
+        date: str(r.date, 10),     // 原发布日期：下次更新沿用它 + slug，覆盖同一篇
         at: Number(r.at) || 0
       };
     });

@@ -4635,7 +4635,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '3.13', at: '2026-12-18 11:25' };
+window.IVY_BUILD = { id: '3.14', at: '2026-12-21 11:05' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches
@@ -18215,14 +18215,21 @@ function blogLabelOf(n){
   if(!rec) return '';
   return blogDirty(n) ? '有改动' : '已发布';
 }
-/* blog-publish.v2.js 发布成功后回填 */
+/* blog-publish.v2.js 发布成功后回填。
+   path / slug / date 都要记牢：下次更新这篇时沿用它去覆盖同一个 posts/xxx.md，
+   不能按当天日期重新生成文件名，否则会多出一篇、原来置顶的那篇也不会被覆盖。 */
 window.__blogMarkPublished = (noteId, info)=>{
   if(!noteId) return;
   const m = blogPublishedMap();
+  const inp = info || {};
+  const pth = String(inp.path || '').slice(0, 200);
+  const dm = /(\d{4}-\d{2}-\d{2})/.exec(pth);
+  const sg = String(inp.slug || pth.replace(/^posts\//, '').replace(/\.md$/, '')).replace(/^\/+|\.md$/g, '').slice(0, 140);
   m[noteId] = {
-    path: String((info && info.path) || '').slice(0, 200),
-    url: String((info && info.url) || '').slice(0, 300),
-    slug: String((info && info.slug) || '').slice(0, 100),
+    path: pth,
+    url: String(inp.url || '').slice(0, 300),
+    slug: sg,
+    date: String(inp.date || (dm && dm[1]) || '').slice(0, 10),
     at: Date.now()
   };
   S.blogPublishedAt = Date.now();
@@ -18230,12 +18237,20 @@ window.__blogMarkPublished = (noteId, info)=>{
   try{ if(typeof queueSync === 'function') queueSync(); }catch(e){}
   try{ renderList(); }catch(e){}
 };
-/* 发布弹窗打开时问一下「这篇之前发过没」 */
+/* 发布弹窗打开时问一下「这篇之前发过没」+ 原来发在哪（老记录没存 slug/date 就从 path 里拆） */
 window.__blogStateOf = (noteId)=>{
   const rec = blogRecOf(noteId);
   if(!rec) return null;
   const n = noteById(noteId);
-  return { path: rec.path, url: rec.url, at: rec.at, dirty: n ? blogDirty(n) : false };
+  const pth = String(rec.path || '');
+  const dm = /(\d{4}-\d{2}-\d{2})/.exec(pth);
+  const sg = String(rec.slug || pth.replace(/^posts\//, '').replace(/\.md$/, '')).slice(0, 140);
+  return {
+    path: rec.path, url: rec.url, at: rec.at,
+    slug: sg,
+    date: rec.date || (dm && dm[1]) || '',
+    dirty: n ? blogDirty(n) : false
+  };
 };
 
 function openShareMenu(anchor){
@@ -20618,6 +20633,7 @@ function applyRemote(data){
           path: String(r.path || '').slice(0, 200),
           url: String(r.url || '').slice(0, 300),
           slug: String(r.slug || '').slice(0, 100),
+          date: String(r.date || '').slice(0, 10),
           at: Number(r.at) || 0
         };
       });

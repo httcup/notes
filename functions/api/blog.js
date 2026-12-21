@@ -88,7 +88,10 @@ function absolutize(md, origin) {
 function keptFlags(md) {
   const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(String(md || ''));
   if (!m) return [];
-  return m[1].split(/\r?\n/).filter((line) => /^(pinned|draft)\s*:/.test(line));
+  return m[1]
+    .split(/\r?\n/)
+    .filter((line) => /^\s*(pinned|draft)\s*:/i.test(line))
+    .map((line) => line.trim());
 }
 
 function b64ToUtf8(b64) {
@@ -219,9 +222,32 @@ export async function onRequest({ request, env }) {
   const category = str(data.category, 40).trim();
 
   let slug = str(data.slug, 80).trim().replace(/^\/+|\/+$/g, '').replace(/[^\w\u4e00-\u9fa5-]/g, '-').replace(/-+/g, '-');
+
+  /* 更新已发布的笔记：正常由前端把上次记录的链接后缀带上来。
+     万一没带（换设备还没拉到发布记录 / 老版本客户端），再按 noteId 查一次账号里的
+     发布记录，沿用原来的 posts/xxx.md —— 否则会按今天日期生成新文件名，
+     变成「重新发布一篇」，原来那篇的置顶 / 草稿状态也就丢在旧文件上了。 */
+  let savedRec = null;
+  if (!slug && noteId) {
+    try {
+      const row = await env.DB.prepare('SELECT json FROM user_prefs WHERE user_id = ?1').bind(uid).first();
+      const prefs = row && row.json ? JSON.parse(row.json) : null;
+      const rec = prefs && prefs.blogPublished && prefs.blogPublished[noteId];
+      const pm = rec && rec.path ? /^posts\/(.+)\.md$/.exec(String(rec.path)) : null;
+      if (pm) { slug = pm[1]; savedRec = rec; }
+    } catch (e) { /* 查不到记录就按新文章处理 */ }
+  }
+
   if (!slug) {
     const base = slugFromTitle(title) || 'note-' + (await sha256(title + noteId)).slice(0, 6);
     slug = date + '-' + base;
+  }
+  // 靠账号记录兜底认出是「同一篇」时，日期也沿用原来的，别让 front matter 的日期跟着漂
+  if (savedRec) {
+    const sd = /^\d{4}-\d{2}-\d{2}$/.test(String(savedRec.date || ''))
+      ? String(savedRec.date)
+      : ((/^(\d{4}-\d{2}-\d{2})-/.exec(slug) || [])[1] || '');
+    if (sd) date = sd;
   }
   const path = 'posts/' + slug + '.md';
   const origin = new URL(request.url).origin;
@@ -264,6 +290,7 @@ export async function onRequest({ request, env }) {
       ok: true,
       path,
       repo,
+      slug,
       updated: !!sha,
       title,
       date,

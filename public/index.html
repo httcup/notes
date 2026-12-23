@@ -4635,7 +4635,7 @@ function ic(name, cls){
 }
 /* 版本水印：随本 HTML 一起部署，是「当前页面是哪一版」的权威标记。
    每次发布请同步更新 public/version.js 的 id，页面会拿它校验线上是否被旧部署覆盖。 */
-window.IVY_BUILD = { id: '3.15', at: '2026-12-23 16:00' };
+window.IVY_BUILD = { id: '3.16', at: '2026-12-23 16:40' };
 /* 触屏设备（iPad Safari）没有稳定 hover，大纲改为点击展开 */
 /* 触屏判定：iPad Safari 桌面模式会报 hover:hover，所以要兼顾「有触摸点 + 粗指针」 */
 const OL_TOUCH = !!(window.matchMedia && (window.matchMedia('(hover: none)').matches
@@ -19077,8 +19077,71 @@ function finCatFilterLabel(){
 function finCatChecked(id){
   return (Array.isArray(FIN_FILTER.cats) ? FIN_FILTER.cats : []).includes(id);
 }
+/* ---------- 记账搜索：文字 + 大概金额 + 日期 ----------
+   空格隔开的多个词是「同时满足」；每个词命中下面任意一种就算：
+     · 文字：备注 / 分类 / 账户 / 类型 包含这个词
+     · 金额：整数当「大概金额」——±15%，最少 ±2 元（输入 30 → 25.5~34.5，33.7 / 29 / 30 都算）
+             带小数按四舍五入到同样位数（33.7 → 33.70；9.95 → 9.95）
+             支持 ¥ 前缀、元/块 后缀、「约30」「30左右」
+     · 日期：2026-12-23 / 12-23 / 12/23 / 12月23日 / 23号 / 12月 / 今天 / 昨天 / 前天
+   注意：金额和日期要单独判，不能把金额字符串 / 日期塞进文字串里做包含 ——
+   否则搜「30」会命中 130.00、搜「23」会命中 12-23 的每一笔。 */
+function finDateRel(off){
+  const d = new Date();
+  d.setDate(d.getDate() + off);
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function finSearchDateHit(tok, date){
+  const s = String(tok || '').trim();
+  if(!s || !date) return false;
+  if(/^(今天|今日)$/.test(s)) return date === finToday();
+  if(/^(昨天|昨日)$/.test(s)) return date === finDateRel(-1);
+  if(/^(前天)$/.test(s)) return date === finDateRel(-2);
+  let m = /^(\d{1,2})[日号]$/.exec(s);
+  if(m) return date.slice(8, 10) === String(+m[1]).padStart(2, '0');
+  m = /^(\d{1,2})月$/.exec(s);
+  if(m) return date.slice(5, 7) === String(+m[1]).padStart(2, '0');
+  // 小数点不当日期分隔：12.23 是金额，日期请写 12-23 / 12/23 / 12月23日
+  const t = s.replace(/年/g, '-').replace(/月/g, '-').replace(/[日号]$/, '').replace(/\//g, '-');
+  m = /^(\d{1,2})-(\d{1,2})$/.exec(t);
+  if(m) return date.slice(5) === String(+m[1]).padStart(2,'0') + '-' + String(+m[2]).padStart(2,'0');
+  m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t);
+  if(m) return date === m[1] + '-' + String(+m[2]).padStart(2,'0') + '-' + String(+m[3]).padStart(2,'0');
+  return false;
+}
+function finSearchAmtHit(tok, amtCents){
+  const s = String(tok || '').trim()
+    .replace(/^(约|大约|大概|≈|~)+/, '').replace(/(左右|上下)$/, '')
+    .replace(/[¥￥]/g, '').replace(/(元|块钱|块)$/, '');
+  if(!/^\d+(\.\d+)?$/.test(s)) return false;
+  const v = parseFloat(s);
+  if(!isFinite(v)) return false;
+  const amt = Math.abs(Number(amtCents) || 0) / 100;
+  if(s.indexOf('.') >= 0){
+    const dec = Math.min(2, s.split('.')[1].length);
+    const k = Math.pow(10, dec);
+    return Math.round(amt * k) === Math.round(v * k);   // 四舍五入到同样位数相等
+  }
+  const tol = Math.max(2, v * 0.15);                    // 整数：大概金额
+  return Math.abs(amt - v) <= tol;
+}
+function finTxMatchQuery(t, raw){
+  const q = String(raw || '').trim().toLowerCase();
+  if(!q) return true;
+  const c = finCat(t.categoryId), a = finAcc(t.accountId), tg = finAcc(t.targetAccountId);
+  const hay = [t.note, c && c.name, a && a.name, tg && tg.name,
+    ({expense:'支出',income:'收入',transfer:'转账'})[t.type]]
+    .filter(Boolean).join(' ').toLowerCase();
+  const date = String(t.date || '');
+  const amtCents = Math.abs(Number(t.amountCents) || 0);
+  return q.split(/\s+/).filter(Boolean).every(tok=>{
+    if(hay.indexOf(tok) >= 0) return true;
+    if(finSearchDateHit(tok, date)) return true;
+    return finSearchAmtHit(tok, amtCents);
+  });
+}
 function finTxFiltered(){
-  const f = FIN_FILTER, q = (f.q || '').trim().toLowerCase();
+  const f = FIN_FILTER;
   return FIN().txs.filter(t=>{
     if(!t || !t.date) return false;
     if(finMonthOf(t.date) !== FIN_MONTH) return false;
@@ -19088,12 +19151,7 @@ function finTxFiltered(){
       if(!f.cats.includes(cid)) return false;      // 勾了几个分类就只留这几个（'' = 未分类）
     }
     if(f.acc && t.accountId !== f.acc && t.targetAccountId !== f.acc) return false;
-    if(q){
-      const c = finCat(t.categoryId), a = finAcc(t.accountId), tg = finAcc(t.targetAccountId);
-      const hay = [t.note, c && c.name, a && a.name, tg && tg.name, ({expense:'支出',income:'收入',transfer:'转账'})[t.type]]
-        .filter(Boolean).join(' ').toLowerCase();
-      if(hay.indexOf(q) < 0) return false;
-    }
+    if(!finTxMatchQuery(t, f.q)) return false;
     return true;
   }).sort((a,b)=> (b.date || '').localeCompare(a.date || '') || (b.createdAt||0) - (a.createdAt||0));
 }
@@ -19157,7 +19215,8 @@ function finTxHtml(){
       <option value="">全部账户</option>
       ${accs.map(a=>`<option value="${a.id}"${f.acc===a.id?' selected':''}>${esc(a.name)}</option>`).join('')}
     </select>
-    <input type="search" class="fin-fq" id="finFQ" placeholder="搜索备注、分类或账户" value="${esc(f.q || '')}">
+    <input type="search" class="fin-fq" id="finFQ" placeholder="搜备注 / 金额 / 日期，如 30、12-23" value="${esc(f.q || '')}"
+           title="多个词用空格隔开：备注、分类、账户、大概金额（30 约等于 25.5~34.5）、日期（12-23、今天、昨天）都能搜">
     ${on ? `<button type="button" class="fin-fclear" id="finFClear">清除筛选</button>` : ''}
   </div>
   ${days.length ? days.map(d=>{
